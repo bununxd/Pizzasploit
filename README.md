@@ -25,7 +25,7 @@ Designed with a sleek dark interface, smooth animations, configurable settings, 
 Run this in your compatible executor:
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/bununxd/Pizzasploit/main/loader.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/bununxd/Pizzasploit/main/Pizzasploit.lua"))()
 ```
 
 ---
