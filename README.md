@@ -20,6 +20,13 @@ Designed with a sleek dark interface, smooth animations, configurable settings, 
 ![Pizzasploit Visuals Interface](assets/visuals.png)
 
 ---
+## 🚀 Quick Load
+
+Run this in your compatible executor:
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/bununxd/Pizzasploit/main/loader.lua"))()
+
 
 ## ✨ Features
 
