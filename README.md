@@ -144,7 +144,6 @@ Pizzasploit is an unofficial third-party Roblox client script.
 
 **Project:** Pizzasploit  
 **Developer:** BUNUNXD  
-**Version:** Standard
 
 ---
 
