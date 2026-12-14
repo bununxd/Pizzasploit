@@ -8,9 +8,22 @@ Designed with a sleek dark interface, smooth animations, configurable settings, 
 
 ---
 
-##  Features
+## 📸 Screenshots
 
-###  Aimbot
+### Main Interface — Aimbot & Silent Aim
+![Pizzasploit Aimbot Interface](assets/aimbot.png)
+
+### Custom HUD
+![Pizzasploit HUD](assets/hud.png)
+
+### Visuals & Customization
+![Pizzasploit Visuals Interface](assets/visuals.png)
+
+---
+
+## ✨ Features
+
+### 🎯 Aimbot
 - Camera Lock
 - Silent Aim
 - Trigger Bot
@@ -21,7 +34,7 @@ Designed with a sleek dark interface, smooth animations, configurable settings, 
 - Team checks
 - Adjustable sensitivity
 
-###  ESP
+### 👁️ ESP
 - Player ESP
 - Name ESP
 - Distance ESP
@@ -33,7 +46,7 @@ Designed with a sleek dark interface, smooth animations, configurable settings, 
 - Player highlighting
 - Customizable colors
 
-###  Visuals
+### 🎨 Visuals
 - Custom Skyboxes
 - Time of Day
 - Screen effects
@@ -46,7 +59,7 @@ Designed with a sleek dark interface, smooth animations, configurable settings, 
 - Damage Effects
 - Custom Visual Presets
 
-###  Movement
+### 🏃 Movement
 - Flight
 - Adjustable Flight Speed
 - Multiple Flight Modes
@@ -58,21 +71,21 @@ Designed with a sleek dark interface, smooth animations, configurable settings, 
 - Low Gravity
 - Spin
 
-###  Player Utilities
+### 👥 Player Utilities
 - Player List
 - Teleport
 - Fling
 - Spectate
 - Player Search
 
-###  Miscellaneous
+### ⚙️ Miscellaneous
 - Anti-Fling
 - Anti-AFK
 - Fake Lag
 - Text Spammer
 - Tung Mode
 
-###  Settings
+### 🔧 Settings
 - Customizable keybinds
 - FPS Unlocker
 - FPS Cap
@@ -84,7 +97,7 @@ Designed with a sleek dark interface, smooth animations, configurable settings, 
 
 ---
 
-##  Installation
+## 📥 Installation
 
 1. Download the latest `Pizzasploit` script.
 2. Open Roblox and join a supported experience.
@@ -99,9 +112,7 @@ Designed with a sleek dark interface, smooth animations, configurable settings, 
 
 ---
 
-
-
-##  Configuration
+## 💾 Configuration
 
 Pizzasploit includes a configuration system.
 
@@ -115,7 +126,7 @@ Configurations are stored locally when the executor supports the required file-s
 
 ---
 
-##  Interface
+## 🖥️ Interface
 
 The interface features:
 
@@ -125,6 +136,8 @@ The interface features:
 - Custom navigation icons.
 - Organized feature sections.
 - Adjustable settings and sliders.
+- Custom pizza-inspired branding.
+- Customizable HUD.
 
 ---
 
@@ -143,11 +156,11 @@ Pizzasploit is an unofficial third-party Roblox client script.
 ## 👨‍💻 Credits
 
 **Project:** Pizzasploit  
-**Developer:** BUNUNXD  
+**Developer:** BUNUNXD
 
 ---
 
 <p align="center">
   <b>🍕 PIZZASPLOIT</b><br>
-  <i>Made by BununXD. </i>
+  <i>Made by BununXD.</i>
 </p>
