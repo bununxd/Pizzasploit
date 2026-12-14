@@ -26,6 +26,9 @@ Run this in your compatible executor:
 
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/bununxd/Pizzasploit/main/loader.lua"))()
+```
+
+---
 
 
 ## ✨ Features
