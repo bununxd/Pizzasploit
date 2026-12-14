@@ -118,7 +118,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/bununxd/Pizzasploit/m
 
 OR 
 
-1. copy the laodstring
+1. copy the loadstring
 2. execute it in your executor.
 
 **Menu Key:** `Right Shift`
