@@ -44,7 +44,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/bununxd/Pizzasploit/m
 - Team checks
 - Adjustable sensitivity
 
-### 👁️ ESP
+###  ESP
 - Player ESP
 - Name ESP
 - Distance ESP
@@ -127,7 +127,7 @@ OR
 
 ---
 
-## 💾 Configuration
+##  Configuration
 
 Pizzasploit includes a configuration system.
 
@@ -141,7 +141,7 @@ Configurations are stored locally when the executor supports the required file-s
 
 ---
 
-## 🖥️ Interface
+##  Interface
 
 The interface features:
 
@@ -156,7 +156,7 @@ The interface features:
 
 ---
 
-## ⚠️ Disclaimer
+##  Disclaimer
 
 Pizzasploit is an unofficial third-party Roblox client script.
 
@@ -168,7 +168,7 @@ Pizzasploit is an unofficial third-party Roblox client script.
 
 ---
 
-## 👨‍💻 Credits
+##  Credits
 
 **Project:** Pizzasploit  
 **Developer:** BUNUNXD
