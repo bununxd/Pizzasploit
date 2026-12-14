@@ -150,5 +150,5 @@ Pizzasploit is an unofficial third-party Roblox client script.
 
 <p align="center">
   <b>🍕 PIZZASPLOIT</b><br>
-  <i>Made by BUNUNXD.</i>
+  <i>Made by BununXD. </i>
 </p>
