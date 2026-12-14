@@ -20,7 +20,7 @@ Designed with a sleek dark interface, smooth animations, configurable settings, 
 ![Pizzasploit Visuals Interface](assets/visuals.png)
 
 ---
-## 🚀 Quick Load
+##  Quick Load
 
 Run this in your compatible executor:
 
@@ -31,9 +31,9 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/bununxd/Pizzasploit/m
 ---
 
 
-## ✨ Features
+##  Features
 
-### 🎯 Aimbot
+###  Aimbot
 - Camera Lock
 - Silent Aim
 - Trigger Bot
@@ -56,7 +56,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/bununxd/Pizzasploit/m
 - Player highlighting
 - Customizable colors
 
-### 🎨 Visuals
+###  Visuals
 - Custom Skyboxes
 - Time of Day
 - Screen effects
@@ -69,7 +69,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/bununxd/Pizzasploit/m
 - Damage Effects
 - Custom Visual Presets
 
-### 🏃 Movement
+###  Movement
 - Flight
 - Adjustable Flight Speed
 - Multiple Flight Modes
@@ -81,21 +81,21 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/bununxd/Pizzasploit/m
 - Low Gravity
 - Spin
 
-### 👥 Player Utilities
+###  Player Utilities
 - Player List
 - Teleport
 - Fling
 - Spectate
 - Player Search
 
-### ⚙️ Miscellaneous
+###  Miscellaneous
 - Anti-Fling
 - Anti-AFK
 - Fake Lag
 - Text Spammer
 - Tung Mode
 
-### 🔧 Settings
+###  Settings
 - Customizable keybinds
 - FPS Unlocker
 - FPS Cap
@@ -107,7 +107,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/bununxd/Pizzasploit/m
 
 ---
 
-## 📥 Installation
+##  Installation
 
 1. Download the latest `Pizzasploit` script.
 2. Open Roblox and join a supported experience.
@@ -115,6 +115,11 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/bununxd/Pizzasploit/m
 4. Paste the script into the executor.
 5. Execute the script.
 6. Enjoy Pizzasploit!
+
+OR 
+
+1. copy the laodstring
+2. execute it in your executor.
 
 **Menu Key:** `Right Shift`
 
