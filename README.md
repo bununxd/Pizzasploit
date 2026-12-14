@@ -8,7 +8,7 @@ Designed with a sleek dark interface, smooth animations, configurable settings, 
 
 ---
 
-## 📸 Screenshots
+##  Screenshots
 
 ### Main Interface — Aimbot & Silent Aim
 ![Pizzasploit Aimbot Interface](assets/aimbot.png)
