@@ -5469,7 +5469,7 @@ end
     camera.Parent = viewport
     viewport.CurrentCamera = camera
 
-    local model, center, yaw, builtAt = nil, Vector3.zero, 18, 0
+    local model, center, yaw, builtAt = nil, Vector3.zero, 35, 0
     local dragging, lastX = false, 0
 
     local function hasVisibleGeometry(root)
@@ -5496,9 +5496,10 @@ end
         character.Archivable = wasArchivable
         if not ok or not clone then return end
 
-        -- display copy only: nothing the game runs, plays or draws over the head comes along
+        -- display copy only: nothing the game runs, plays or draws over the head comes along.
+        -- The equipped tool itself stays, so the model holds it in the pose it has in the game.
         for _, inst in ipairs(clone:GetDescendants()) do
-            if inst:IsA("BaseScript") or inst:IsA("Tool") or inst:IsA("Sound") or inst:IsA("BillboardGui")
+            if inst:IsA("BaseScript") or inst:IsA("Sound") or inst:IsA("BillboardGui")
                 or inst:IsA("ForceField") or inst:IsA("Highlight") then
                 pcall(function() inst:Destroy() end)
             end
@@ -5518,15 +5519,34 @@ end
 
         clone.Parent = viewport
         clone:PivotTo(CFrame.new())
-        local boxCFrame, boxSize = clone:GetBoundingBox()
-        center = boxCFrame.Position
 
-        -- the character faces -Z, so the camera sits on the -Z side; distance fits both height and width
+        -- bounds of what is actually drawn, so an invisible hitbox on a gun or the root part cannot shrink the framing
+        local low, high = Vector3.one * math.huge, Vector3.one * -math.huge
+        for _, part in ipairs(clone:GetDescendants()) do
+            if part:IsA("BasePart") and part.Transparency < 0.95 then
+                local half = part.Size / 2
+                for _, sx in ipairs({-1, 1}) do
+                    for _, sy in ipairs({-1, 1}) do
+                        for _, sz in ipairs({-1, 1}) do
+                            local corner = part.CFrame * Vector3.new(sx * half.X, sy * half.Y, sz * half.Z)
+                            low = low:Min(corner)
+                            high = high:Max(corner)
+                        end
+                    end
+                end
+            end
+        end
+        local boxSize = high - low
+        center = (low + high) / 2
+
+        -- the character faces -Z, so the camera sits on the -Z side. The model turns about its centre, so the
+        -- distance has to clear the widest swing (a gun held out to the side), not only the width it has now
         local halfTan = math.tan(rad(camera.FieldOfView) / 2)
         local aspect = stage.Size.X.Offset / stage.Size.Y.Offset
+        local radius = math.sqrt(boxSize.X * boxSize.X + boxSize.Z * boxSize.Z) / 2
         local fitHeight = (boxSize.Y / 2) / halfTan
-        local fitWidth = (boxSize.X / 2) / (halfTan * aspect)
-        local distance = maxn(fitHeight, fitWidth) * 1.12 + boxSize.Z / 2
+        local fitWidth = radius / (halfTan * aspect)
+        local distance = (maxn(fitHeight, fitWidth) + radius) * 1.05
         camera.CFrame = CFrame.lookAt(center + Vector3.new(0, boxSize.Y * 0.04, -distance), center)
 
         model = clone
@@ -5559,6 +5579,25 @@ end
     trackConnection(page:GetPropertyChangedSignal("Visible"):Connect(function()
         if page.Visible and os.clock() - builtAt > 20 then task.spawn(buildModel) end
     end))
+    -- equipping or putting away a tool changes what the model should be holding
+    local rebuildToken = 0
+    local function watchTools(character)
+        local function onToolChange(child)
+            if not child:IsA("Tool") then return end
+            builtAt = 0
+            if not page.Visible then return end
+            rebuildToken += 1
+            local token = rebuildToken
+            -- the grip weld is made a moment after the tool is parented
+            task.delay(0.4, function()
+                if token == rebuildToken and LocalPlayer.Character == character then buildModel() end
+            end)
+        end
+        trackConnection(character.ChildAdded:Connect(onToolChange))
+        trackConnection(character.ChildRemoved:Connect(onToolChange))
+    end
+    if LocalPlayer.Character then watchTools(LocalPlayer.Character) end
+    trackConnection(LocalPlayer.CharacterAdded:Connect(watchTools))
     task.spawn(buildModel)
 
     --// Text beside the model
@@ -8701,8 +8740,9 @@ currentPage = Config.previewPage
     local HEIGHT = 320
     local GUN_OFFSET = CFrame.new(1.7, 0.2, -1.1) -- only used while the real gun model has not loaded
     local GUN_ASSET_ID = "10778203360"
-    local GUN_LENGTH = 3.3 -- studs, the gun model is scaled to this
+    local GUN_LENGTH = 4.2 -- studs, the gun model is scaled to this
     local GUN_FLIP = false -- set to true if the gun points backwards in the hand
+    local GUN_UPSIDE_DOWN = true -- the automatic up direction came out upside down for this model, flips it; set to false if it ever hangs wrong way up
     local SKY_HALF = 150
     local SKELETON_R15 = {
         {"Head", "UpperTorso"}, {"UpperTorso", "LowerTorso"},
@@ -8859,7 +8899,7 @@ currentPage = Config.previewPage
     -- the avatar
     local model, basePivot, boxCenter, boxSize = nil, nil, Vector3.zero, Vector3.one
     local building = false
-    local armRest, gunOffset = {}, nil -- rest pose of the R6 arms, and where the gun model sits relative to its hold frame
+    local armRest, gunOffset, gunLength, gunHeight = {}, nil, GUN_LENGTH, 0.8 -- rest pose of the R6 arms; where the gun sits in its hold frame; the gun's size after scaling
     local yaw = rad(30)
     local dragging, lastX = false, 0
     local chamsSaved, chamsSig = {}, nil
@@ -9110,21 +9150,61 @@ currentPage = Config.previewPage
             return
         end
 
-        pcall(function()
-            local _, size = built:GetBoundingBox()
-            local longest = math.max(size.X, size.Y, size.Z)
-            if longest > 0 then built:ScaleTo(built:GetScale() * GUN_LENGTH / longest) end
-        end)
-
-        -- the longest side is the barrel; a part named like a muzzle decides which end is the front
-        local boxCFrame, size = built:GetBoundingBox()
-        local axes = {boxCFrame.RightVector, boxCFrame.UpVector, boxCFrame.LookVector}
-        local sizes = {size.X, size.Y, size.Z}
-        local index = 1
-        for i = 2, 3 do
-            if sizes[i] > sizes[index] then index = i end
+        -- only parts that are drawn count: an invisible hitbox in the asset would skew both the size and the direction
+        local visible = {}
+        for _, part in ipairs(parts) do
+            if part.Transparency < 0.95 then visible[#visible + 1] = part end
         end
-        local barrel, length = axes[index], sizes[index]
+        if #visible == 0 then visible = parts end
+
+        -- frame of the biggest part, the extents of every visible part in that frame, and the volume weighted centroid
+        local function measure()
+            local biggest, biggestVolume = visible[1], 0
+            for _, part in ipairs(visible) do
+                local volume = part.Size.X * part.Size.Y * part.Size.Z
+                if volume > biggestVolume then biggest, biggestVolume = part, volume end
+            end
+            local basis = biggest.CFrame.Rotation
+            local low, high = Vector3.one * huge, Vector3.one * -huge
+            local weighted, total = Vector3.zero, 0
+            for _, part in ipairs(visible) do
+                local half = part.Size / 2
+                for sx = -1, 1, 2 do
+                    for sy = -1, 1, 2 do
+                        for sz = -1, 1, 2 do
+                            local corner = basis:PointToObjectSpace(part.CFrame:PointToWorldSpace(half * Vector3.new(sx, sy, sz)))
+                            low, high = low:Min(corner), high:Max(corner)
+                        end
+                    end
+                end
+                local volume = part.Size.X * part.Size.Y * part.Size.Z
+                weighted += basis:PointToObjectSpace(part.Position) * volume
+                total += volume
+            end
+            return basis, (low + high) / 2, high - low, weighted / maxn(total, 1e-6)
+        end
+
+        local _, _, firstSize = measure()
+        local firstLongest = maxn(firstSize.X, firstSize.Y, firstSize.Z)
+        if firstLongest > 0 then
+            pcall(function() built:ScaleTo(built:GetScale() * GUN_LENGTH / firstLongest) end)
+        end
+
+        -- the longest side is the barrel, the larger of the other two is up
+        local basis, centerLocal, size, centroid = measure()
+        local center = basis:PointToWorldSpace(centerLocal)
+        local axes = {basis.RightVector, basis.UpVector, basis.LookVector}
+        local sizes = {size.X, size.Y, size.Z}
+        local offsets = {centroid.X - centerLocal.X, centroid.Y - centerLocal.Y, centroid.Z - centerLocal.Z}
+        local barrelAxis = 1
+        for i = 2, 3 do
+            if sizes[i] > sizes[barrelAxis] then barrelAxis = i end
+        end
+        local upAxis = nil
+        for i = 1, 3 do
+            if i ~= barrelAxis and (not upAxis or sizes[i] > sizes[upAxis]) then upAxis = i end
+        end
+        local length = sizes[barrelAxis]
 
         local sign = nil
         for _, item in ipairs(built:GetDescendants()) do
@@ -9132,21 +9212,25 @@ currentPage = Config.previewPage
                 local lowered = item.Name:lower()
                 if lowered:find("muzzle", 1, true) or lowered:find("barrel", 1, true) or lowered:find("firepoint", 1, true) then
                     local position = item:IsA("Attachment") and item.WorldPosition or item.Position
-                    sign = (position - boxCFrame.Position):Dot(barrel) >= 0 and 1 or -1
+                    sign = (position - center):Dot(axes[barrelAxis]) >= 0 and 1 or -1
                     break
                 end
             end
         end
-        if not sign then sign = barrel:Dot(built:GetPivot().LookVector) >= 0 and 1 or -1 end
+        -- no named muzzle: the heavy end (stock, receiver) is the back, so the barrel points away from the centroid
+        if not sign then sign = offsets[barrelAxis] <= 0 and 1 or -1 end
         if GUN_FLIP then sign = -sign end
+        -- grip and magazine hang below, so the centroid sits under the middle of the box
+        local upSign = offsets[upAxis] <= 0 and 1 or -1
+        if GUN_UPSIDE_DOWN then upSign = -upSign end
 
-        local look = barrel * sign
-        local upRef = index == 2 and boxCFrame.LookVector or boxCFrame.UpVector
+        local look = axes[barrelAxis] * sign
+        local upRef = axes[upAxis] * upSign
         local right = look:Cross(upRef).Unit
         local up = right:Cross(look).Unit
-        local frame = CFrame.fromMatrix(boxCFrame.Position, right, up, -look)
+        local frame = CFrame.fromMatrix(center, right, up, -look)
 
-        local tip = boxCFrame.Position + look * (length / 2)
+        local tip = center + look * (length / 2)
         local newMuzzle = Instance.new("Part")
         newMuzzle.Name = "Muzzle"
         newMuzzle.Size = Vector3.new(0.1, 0.1, 0.1)
@@ -9159,11 +9243,13 @@ currentPage = Config.previewPage
         newMuzzle.Parent = built
 
         gunOffset = frame:ToObjectSpace(built:GetPivot())
+        gunLength, gunHeight = length, sizes[upAxis]
         local previous = gun
         gun, muzzle, gunParts = built, newMuzzle, parts
         previous:Destroy()
         applyWrap()
     end
+    task.spawn(loadGun) -- this never actually got called, so Hold Weapon was stuck on the tiny placeholder blocks forever
 
     -- an R6 arm that points along direction from the shoulder
     local function armFrame(shoulder, direction, rightRef)
@@ -9172,6 +9258,48 @@ currentPage = Config.previewPage
         return CFrame.fromMatrix(shoulder + direction, right, up)
     end
     Config.onSkyChanged = syncSky
+
+    -- accessories and the body part each one rides on; the handles are re-seated every frame after the arms are posed
+    local accessoryLinks = {}
+
+    -- seats every accessory on the body part it belongs to, the same attachment match the engine's accessory weld uses.
+    -- a ViewportFrame copy has no live welds, so hair and hats were left floating where they were built
+    local function seatAccessories(built)
+        table.clear(accessoryLinks)
+        local head = built:FindFirstChild("Head")
+        for _, item in ipairs(built:GetChildren()) do
+            if item:IsA("Accessory") then
+                local handle = item:FindFirstChild("Handle")
+                if handle and handle:IsA("BasePart") then
+                    local bodyPart, offset = nil, nil
+                    for _, attachment in ipairs(handle:GetChildren()) do
+                        if attachment:IsA("Attachment") then
+                            for _, part in ipairs(built:GetChildren()) do
+                                local socket = part:IsA("BasePart") and part:FindFirstChild(attachment.Name)
+                                if socket and socket:IsA("Attachment") then
+                                    bodyPart = part
+                                    offset = socket.CFrame * attachment.CFrame:Inverse()
+                                    break
+                                end
+                            end
+                        end
+                        if bodyPart then break end
+                    end
+                    -- old style accessory with no attachments: sits on top of the head
+                    if not bodyPart and head then
+                        bodyPart = head
+                        offset = CFrame.new(0, head.Size.Y / 2, 0) * item.AttachmentPoint:Inverse()
+                    end
+                    if bodyPart then
+                        handle.CFrame = bodyPart.CFrame * offset
+                        accessoryLinks[#accessoryLinks + 1] = {handle = handle, part = bodyPart, offset = offset}
+                    else
+                        item:Destroy()
+                    end
+                end
+            end
+        end
+    end
 
     local function installModel(built)
         if model then model:Destroy() end
@@ -9187,12 +9315,7 @@ currentPage = Config.previewPage
         model = built
         -- framing comes from the R6 body, not the whole model: one stray accessory made the box huge and the avatar tiny
         local bodyTorso = built:FindFirstChild("Torso") or built:FindFirstChild("HumanoidRootPart")
-        for _, item in ipairs(built:GetChildren()) do
-            if item:IsA("Accessory") then
-                local handle = item:FindFirstChild("Handle")
-                if handle and bodyTorso and (handle.Position - bodyTorso.Position).Magnitude > 6 then item:Destroy() end
-            end
-        end
+        seatAccessories(built)
         local size = Vector3.new(4, 5, 2)
         boxCenter, boxSize = (bodyTorso and bodyTorso.Position or Vector3.zero) - Vector3.new(0, 0.5, 0), size
         basePivot = built:GetPivot()
@@ -9398,18 +9521,27 @@ currentPage = Config.previewPage
                 local sway = math.sin(os.clock() * 1.6) * 0.03
                 local rShoulder = tcf:PointToWorldSpace(Vector3.new(1.5, 0.5, 0))
                 local lShoulder = tcf:PointToWorldSpace(Vector3.new(-1.5, 0.5, 0))
-                local aim = tcf:VectorToWorldSpace(Vector3.new(-0.1, 0.18 + sway, -1)).Unit
-                rightArm.CFrame = armFrame(rShoulder, aim, tcf.RightVector)
 
-                local gunRight = aim:Cross(tcf.UpVector).Unit
-                local gunUp = gunRight:Cross(aim).Unit
-                local center = rShoulder + aim * (2 + GUN_LENGTH * 0.18) + gunUp * (GUN_LENGTH * 0.06)
-                gun:PivotTo(CFrame.fromMatrix(center, gunRight, gunUp, -aim) * gunOffset)
+                -- the gun sits close in front of the chest with the barrel level, then both arms reach for its grips
+                local look = tcf:VectorToWorldSpace(Vector3.new(-0.04, 0.03 + sway, -1)).Unit
+                local gunRight = look:Cross(tcf.UpVector).Unit
+                local gunUp = gunRight:Cross(look).Unit
+                local center = tcf:PointToWorldSpace(Vector3.new(0.3, 0.5, -0.9 - gunLength * 0.2))
+                gun:PivotTo(CFrame.fromMatrix(center, gunRight, gunUp, -look) * gunOffset)
 
-                local foregrip = center + aim * (GUN_LENGTH * 0.28) - gunUp * 0.15
-                leftArm.CFrame = armFrame(lShoulder, (foregrip - lShoulder).Unit, tcf.RightVector)
+                local rearGrip = center - look * (gunLength * 0.12) - gunUp * (gunHeight * 0.3)
+                local foreGrip = center + look * (gunLength * 0.08) - gunUp * (gunHeight * 0.15)
+                rightArm.CFrame = armFrame(rShoulder, (rearGrip - rShoulder).Unit, tcf.RightVector)
+                leftArm.CFrame = armFrame(lShoulder, (foreGrip - lShoulder).Unit, tcf.RightVector)
             else
                 gun:PivotTo(model:GetPivot() * GUN_OFFSET)
+            end
+        end
+
+        -- accessories follow their body part after the arms and gun have been posed
+        for _, link in ipairs(accessoryLinks) do
+            if link.handle.Parent and link.part.Parent then
+                link.handle.CFrame = link.part.CFrame * link.offset
             end
         end
 
@@ -9524,7 +9656,6 @@ currentPage = Config.previewPage
     end
 
     syncSky()
-    task.spawn(loadGun)
 end)
 
 --// Movement tab
