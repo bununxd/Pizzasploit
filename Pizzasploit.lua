@@ -1,3 +1,4 @@
+print("[Pizzasploit] Script started")
 if not game:IsLoaded() then game.Loaded:Wait() end
 while not game:GetService("Players").LocalPlayer do task.wait() end
 
@@ -212,8 +213,10 @@ local state = {
     Sprint = false, SprintSpeed = 25, SprintKey = Enum.KeyCode.Unknown,
     Noclip = false,
     Spin = false, SpinSpeed = 180,
+    Bhop = false, BhopSpeed = 30,
 
     SkyPreset = "Off", TimeMode = "Off",
+    ViewmodelOn = false, ViewFOVOn = false, ViewFOV = 70, ViewX = 0, ViewY = 0, ViewZ = 0,
     InfJump = false, JumpBoost = false, JumpPowerValue = 100, LowGravity = false, GravityValue = 60,
     JumpVisuals = false, JumpRainbow = false, JumpSize = 14, JumpColor = Color3.new(1, 1, 1),
     BloomOn = false, BloomIntensity = 1.2, BloomSize = 36, BloomThreshold = 0.4,
@@ -225,6 +228,7 @@ local state = {
 
     AntiFling = true,
     AntiAFK = true,
+    KeepLocalCopy = true,
     NoSpread = false, NoSpreadScan = false, NoSpreadMouse = false,
     BulletTracers = false, BulletTracerColor = Color3.fromRGB(255, 255, 255), BulletTracerLifetime = 1.5, BulletTracerOpacity = 90,
     MuzzleFlash = false, MuzzleFlashColor = Color3.new(1, 1, 1), MuzzleFlashSize = 1.5,
@@ -251,6 +255,14 @@ local state = {
     SpamText = "pizzasploit is tuff", SpamDelay = 4,
     TungMode = false,
     FakeLag = false, FakeLagMs = 250, FakeLagKey = Enum.KeyCode.Unknown,
+    RageTP = false, RageTPKey = Enum.KeyCode.Unknown, RageWeapon = "Held", RageFire = "Tool Activate", RageSide = "Around",
+    RageTeamCheck = true, RageRadius = 6, RageFireDelay = 80, RageBurst = 4, RageCooldown = 2,
+    RageRetreatHealth = 30, RageMaxDistance = 1000,
+    AntiAim = false, AntiAimMode = "Jitter", AntiAimAngle = 60,
+    HitboxOn = false, HitboxPart = "HumanoidRootPart", HitboxSize = 8, HitboxTransparency = 70, HitboxTeamCheck = true,
+    AutoFire = false, AutoFireFOV = 120, AutoFireWall = true, AutoFireTeam = true, AutoFireSnap = true, AutoFireDelay = 60,
+    RapidFire = false, RapidFireDelay = 40,
+    PreviewWeapon = false, PreviewSpin = true,
 
     HUDEnabled = false, HUDX = 12, HUDY = 12,
     HUDShowTitle = true, HUDShowPlayer = true,
@@ -269,7 +281,7 @@ local BOOL_PREFS = {
     "ShowTracer", "ShowHighlight", "TeamColor", "HideTeammates",
     "FadeWithDistance",
     "WallCheck", "UseFOV", "ShowFOV", "RandomizeBone", "HoldMode", "FPSUnlock",
-    "AntiFling", "IgnoreTeammates", "ShowSkeleton", "ShowChams", "AntiAFK",
+    "AntiFling", "IgnoreTeammates", "ShowSkeleton", "ShowChams", "AntiAFK", "KeepLocalCopy",
     "OutlineGlobal", "ChamsGlobal",
     "JumpVisuals", "JumpRainbow", "BloomOn", "ColorOn", "StretchOn", "NoSpread",
     "TrailOn", "TrailRainbow", "CrosshairOn", "CrosshairOutline", "CrosshairSpin",
@@ -284,6 +296,8 @@ local BOOL_PREFS = {
     "HitBurst", "HitFlash", "KillEffect", "InfJump", "JumpBoost", "LowGravity",
     "HUDEnabled", "HUDShowTitle", "HUDShowPlayer", "HUDShowFPS", "HUDShowPing", "HUDShowLock",
     "HUDShowClock", "HUDShowGraph", "HUDShowModules", "HUDMoved",
+    "ViewmodelOn", "ViewFOVOn", "Bhop", "RageTeamCheck",
+    "HitboxTeamCheck", "AutoFireWall", "AutoFireTeam", "AutoFireSnap",
 }
 local NUM_PREFS = {
     TextSize = {10, 22},
@@ -307,6 +321,12 @@ local NUM_PREFS = {
     BulletTracerWidth = {0.1, 2}, HitMarkerSize = {6, 40}, HitMarkerTime = {0.1, 1}, DamageNumberSize = {12, 48},
     HUDX = {0, 8000}, HUDY = {0, 8000},
     HUDOpacity = {20, 100},
+    ViewFOV = {30, 120}, ViewX = {-3, 3}, ViewY = {-3, 3}, ViewZ = {-3, 3},
+    BhopSpeed = {16, 150},
+    RageRadius = {2, 20}, RageFireDelay = {30, 500}, RageBurst = {1, 15}, RageCooldown = {0.5, 10},
+    RageRetreatHealth = {0, 90}, RageMaxDistance = {50, 2000},
+    AntiAimAngle = {10, 180}, HitboxSize = {2, 30}, HitboxTransparency = {0, 100},
+    AutoFireFOV = {20, 600}, AutoFireDelay = {20, 500}, RapidFireDelay = {20, 300},
     JumpPowerValue = {50, 300}, GravityValue = {10, 196},
     KillBurstAmount = {5, 100}, KillBurstSize = {0.3, 6},
     HitSoundVolume = {0, 2}, HitBurstAmount = {3, 40}, HitBurstSize = {0.3, 4}, HitFlashTime = {0.1, 1},
@@ -319,6 +339,11 @@ local STR_PREFS = {
     RageType = {"Camera Teleport", "Camera Lerp"},
     CrosshairStyle = {"Cross", "Dot", "Cross + Dot", "Big Yahu"},
     FlyMode = {"Velocity", "Swim"},
+    RageWeapon = {"Held", "Slot 1", "Slot 2", "Slot 3", "Slot 4", "Slot 5"},
+    RageFire = {"Tool Activate", "Mouse Click"},
+    RageSide = {"Around", "Behind"},
+    AntiAimMode = {"Jitter", "Backwards", "Random"},
+    HitboxPart = {"HumanoidRootPart", "Head"},
     TimeMode = {"Off", "Day", "Night"},
     HitMarkerStyle = {"Cross", "X", "Dot"},
     -- ShotSoundPreset options are filled in once Config.shotSounds exists, same as SkyPreset below
@@ -384,6 +409,7 @@ local Config = {
         SilentAimToggleKey = Enum.KeyCode.E,
         TriggerBotKey = Enum.KeyCode.Q,
         FakeLagKey = Enum.KeyCode.Unknown,
+        RageTPKey = Enum.KeyCode.Unknown,
     },
 }
 
@@ -393,7 +419,7 @@ Config.fixed = {
     RandomizeBone = false, RageMethod = false, Humanized = false, LeashAngle = 20,
     SilentAimMode = "Always", SilentAimHealthCheck = false, SilentAimSticky = false, SilentAimDistance = 2000,
     TriggerBotHitboxMul = 1, TriggerBotRelease = 10,
-    Resolver = false, NoSpread = false, NoSpreadMouse = false, NoSpreadScan = false,
+    -- Resolver / NoSpread are menu controls on the Aimbot tab now, so they are no longer pinned
     ImpactSparks = false, ImpactRing = false, DamageNumbers = false,
     HitMarker = false, HitFlash = false,
 }
@@ -434,6 +460,7 @@ function Config.snapshot()
         SilentAimToggleKey = keyToString(state.SilentAimToggleKey),
         TriggerBotKey = keyToString(state.TriggerBotKey),
         FakeLagKey = keyToString(state.FakeLagKey),
+        RageTPKey = keyToString(state.RageTPKey),
         SilentAimBone = state.SilentAimBone,
         SpamText = state.SpamText,
         WrapCustomId = state.WrapCustomId,
@@ -1248,15 +1275,19 @@ SilentAim.bulletEffects = (function() -- attached to SilentAim so the script gai
 
     local active = {}
     local muzzleCache = setmetatable({}, {__mode = "k"})
-    local lastPress, lastShot = 0, 0
+    local lastPress, lastShot, pressValid = 0, 0, false
     local api = {}
 
-    trackConnection(UserInputService.InputBegan:Connect(function(input)
-        if isPointerBegin(input) then lastPress = os.clock() end
+    trackConnection(UserInputService.InputBegan:Connect(function(input, gameProcessed)
+        if not isPointerBegin(input) then return end
+        lastPress = os.clock()
+        -- a click that landed on a gui or on this menu started no shot, and neither does holding it afterwards
+        pressValid = not gameProcessed and not (Config.overMenu and Config.overMenu())
     end))
 
     -- only raycasts that happen while the fire button is down (or was just pressed) count as shots
     local function firing()
+        if not pressValid then return false end
         if os.clock() - lastPress < 0.25 then return true end
         local ok, down = pcall(function()
             return UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
@@ -1273,6 +1304,22 @@ SilentAim.bulletEffects = (function() -- attached to SilentAim so the script gai
         return false
     end
 
+    -- a first person viewmodel that is only arms and hands holds nothing
+    local function hasWeaponGeometry(model)
+        for _, part in ipairs(model:GetDescendants()) do
+            if part:IsA("BasePart") and part.Transparency < 0.95 then
+                local lowered = part.Name:lower()
+                if not (lowered:find("arm", 1, true) or lowered:find("hand", 1, true) and lowered ~= "handle"
+                    or lowered:find("sleeve", 1, true) or lowered:find("glove", 1, true)
+                    or lowered:find("torso", 1, true) or lowered:find("head", 1, true)
+                    or lowered:find("leg", 1, true) or lowered:find("rootpart", 1, true)) then
+                    return true
+                end
+            end
+        end
+        return false
+    end
+
     -- muzzle attachment of the equipped tool if it has one, else the tool handle, else the right hand
     local function gunModel(character)
         local camera = workspace.CurrentCamera
@@ -1283,7 +1330,7 @@ SilentAim.bulletEffects = (function() -- attached to SilentAim so the script gai
             local camPos = camera.CFrame.Position
             for _, child in ipairs(camera:GetDescendants()) do
                 if child:IsA("Model") and not child:FindFirstChildOfClass("Humanoid")
-                    and (child:GetPivot().Position - camPos).Magnitude < 8 and hasVisibleGeometry(child) then
+                    and (child:GetPivot().Position - camPos).Magnitude < 8 and hasWeaponGeometry(child) then
                     return child
                 end
             end
@@ -1749,6 +1796,11 @@ SilentAim.bulletEffects = (function() -- attached to SilentAim so the script gai
     local function record(origin, finish, normal)
         if not (state.BulletTracers or state.MuzzleFlash or state.ImpactSparks or state.ImpactRing or state.ShotSoundOverride) then return end
         if typeof(origin) ~= "Vector3" or typeof(finish) ~= "Vector3" then return end
+        -- a shot needs a live character that is holding a weapon; a bare click on the screen is never one
+        local character = LocalPlayer.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if not humanoid or humanoid.Health <= 0 or not gunModel(character) then return end
+        if UserInputService:GetFocusedTextBox() then return end
         local now = os.clock()
         if now - lastShot < MIN_GAP or not firing() then return end
         lastShot = now
@@ -3081,7 +3133,10 @@ end
 
 -- Lucide icons as uploaded Roblox images (ids from dawid-scripts/Fluent, src/Icons.lua)
 Config.navIcons = {
+    home = "rbxassetid://10723407389", -- house, id recalled from the Lucide set and not checked
     aimbot = "rbxassetid://10709818534", -- crosshair
+    rage = "rbxassetid://10709818534", -- crosshair again, no separate icon id verified for this tab
+    preview = "rbxassetid://10723346959", -- eye, shared with ESP
     esp = "rbxassetid://10723346959", -- eye
     visual = "rbxassetid://10734910430", -- palette
     spectate = "rbxassetid://10747373426", -- users
@@ -3103,6 +3158,15 @@ round(main, 10)
 
 local restPosition = main.Position
 newStroke(main, THEME.Line, 1)
+
+-- true while the cursor is over the open menu; a click there is never a shot
+function Config.overMenu()
+    if not main.Visible then return false end
+    local mouse = UserInputService:GetMouseLocation()
+    local pos, size = main.AbsolutePosition, main.AbsoluteSize
+    return mouse.X >= pos.X and mouse.X <= pos.X + size.X
+        and mouse.Y >= pos.Y and mouse.Y <= pos.Y + size.Y
+end
 
 do
     local bg = Instance.new("Frame")
@@ -3422,6 +3486,7 @@ local function createPage()
     return page
 end
 
+Config.homePage = createPage()
 local aimbotPage = createPage()
 local espPage = createPage()
 local visualPage = createPage()
@@ -3429,6 +3494,8 @@ local spectatePage = createPage()
 local movementPage = createPage()
 local settingsPage = createPage()
 local miscPage = createPage()
+local ragePage = createPage()
+Config.previewPage = createPage()
 
 showTab = function(name)
     activeTab = name
@@ -3442,12 +3509,16 @@ showTab = function(name)
     end
 end
 
+createNavRow("home", "Home", Config.homePage)
+
 createNavCategory("Targeting")
 createNavRow("aimbot", "Aimbot", aimbotPage)
+createNavRow("rage", "Rage", ragePage)
 
 createNavCategory("Visuals")
 createNavRow("esp", "ESP", espPage)
 createNavRow("visual", "Style", visualPage)
+createNavRow("preview", "Preview", Config.previewPage)
 
 createNavCategory("Character")
 createNavRow("movement", "Movement", movementPage)
@@ -3490,7 +3561,7 @@ local function enableSmoothScroll(page)
     end))
 end
 
-for _, page in ipairs({aimbotPage, espPage, visualPage, spectatePage, movementPage, settingsPage, miscPage}) do
+for _, page in ipairs({Config.homePage, aimbotPage, ragePage, Config.previewPage, espPage, visualPage, spectatePage, movementPage, settingsPage, miscPage}) do
     enableSmoothScroll(page)
 end
 
@@ -3596,7 +3667,7 @@ local function createSection(text)
 
     local label = Instance.new("TextLabel")
     local icons = {
-        [aimbotPage] = "aimbot", [espPage] = "esp", [visualPage] = "visual", [spectatePage] = "spectate",
+        [aimbotPage] = "aimbot", [ragePage] = "rage", [Config.previewPage] = "preview", [espPage] = "esp", [visualPage] = "visual", [spectatePage] = "spectate",
         [movementPage] = "movement", [miscPage] = "misc", [settingsPage] = "settings",
     }
     local icon = Instance.new("ImageLabel")
@@ -4324,7 +4395,8 @@ local antiFling = (function()
             return
         end
 
-        if state.Fly or state.Sprint then
+        -- our own speed / jump features move the character faster than the check allows, so stand down while they are on
+        if state.Fly or state.Sprint or state.Bhop or state.JumpBoost or state.LowGravity then
             table.clear(history)
             return
         end
@@ -5261,9 +5333,564 @@ do
     createSlider("Delay (ms)", "TriggerBotDelay", 0, 500, 1)
     Config.cleanups[#Config.cleanups + 1] = TriggerBot.stop
     if state.TriggerBot then TriggerBot.start() end
+
+    -- Misc card: lands under Silent Aim in the second column
+    createSection("Misc")
+    createToggle("Resolver", "Resolver")
+    createToggle("Anti Spread", "NoSpread", function(enabled)
+        if Config.setNoSpread then Config.setNoSpread(enabled) end
+        if enabled and state.NoSpreadMouse and SilentAim.installMouseHook then SilentAim.installMouseHook() end
+    end)
+    createToggle("Zero Spread Values", "NoSpreadScan", function()
+        -- turning it off restores the values it changed, turning it on scans again
+        if Config.setNoSpread then
+            Config.setNoSpread(false)
+            if state.NoSpread then Config.setNoSpread(true) end
+        end
+    end)
+    createToggle("Redirect Mouse.Hit", "NoSpreadMouse", function(enabled)
+        if enabled and state.NoSpread and SilentAim.installMouseHook then SilentAim.installMouseHook() end
+    end)
 end
 
 end
+
+--// Home tab: greeting, a rotating 3D copy of the local character, account and session info
+-- a function, not a bare do-block: this chunk is close to Lua's 200 active locals
+;(function()
+    local MarketplaceService = game:GetService("MarketplaceService")
+    local StatsService = game:GetService("Stats")
+    local page = Config.homePage
+    local sessionStart = os.clock()
+    local ACTIVE_KEYS = {
+        "ESP", "Lock", "SilentAim", "TriggerBot", "Fly", "Sprint", "Noclip", "Spin", "FakeLag",
+        "AntiFling", "AntiAFK", "TungMode", "InfJump", "JumpBoost", "LowGravity",
+    }
+
+    local function newLabel(parent, font, size, color, position, extent)
+        local label = Instance.new("TextLabel")
+        label.BackgroundTransparency = 1
+        label.Font = font
+        label.TextSize = size
+        label.TextColor3 = color
+        label.TextXAlignment = Enum.TextXAlignment.Left
+        label.TextTruncate = Enum.TextTruncate.AtEnd
+        label.Position = position
+        label.Size = extent
+        label.Parent = parent
+        return label
+    end
+
+    local function newPanel(parent, order, size)
+        local panel = Instance.new("Frame")
+        panel.LayoutOrder = order
+        panel.Size = size
+        panel.BackgroundColor3 = THEME.Row
+        panel.BackgroundTransparency = THEME.PanelT
+        panel.BorderSizePixel = 0
+        panel.Parent = parent
+        round(panel, 8)
+        local stroke = newStroke(panel, THEME.CardLine, 1)
+        stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        return panel
+    end
+
+    local function greetingText()
+        local hour = tonumber(os.date("%H")) or 12
+        if hour >= 5 and hour < 12 then return "Good morning" end
+        if hour >= 12 and hour < 18 then return "Good afternoon" end
+        if hour >= 18 and hour < 22 then return "Good evening" end
+        return "Good night"
+    end
+
+    local function clockText(seconds)
+        seconds = floor(seconds)
+        local hours, minutes, rest = floor(seconds / 3600), floor(seconds / 60) % 60, seconds % 60
+        if hours > 0 then return string.format("%d:%02d:%02d", hours, minutes, rest) end
+        return string.format("%d:%02d", minutes, rest)
+    end
+
+    local function readPing()
+        local ok, value = pcall(function()
+            return StatsService.Network.ServerStatsItem["Data Ping"]:GetValue()
+        end)
+        if ok and type(value) == "number" then return value end
+        local okPing, seconds = pcall(function() return LocalPlayer:GetNetworkPing() end)
+        if okPing and type(seconds) == "number" then return seconds * 1000 end
+        return nil
+    end
+
+    --// Hero card
+    local hero = newPanel(page, 1, UDim2.new(1, -6, 0, 220))
+
+    local stage = Instance.new("Frame")
+    stage.Position = UDim2.fromOffset(10, 10)
+    stage.Size = UDim2.fromOffset(170, 200)
+    stage.BackgroundColor3 = THEME.Side
+    stage.BorderSizePixel = 0
+    stage.ClipsDescendants = true
+    stage.Parent = hero
+    round(stage, 8)
+    local stageStroke = newStroke(stage, THEME.ButtonLine, 1)
+    stageStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+
+    -- shown while no 3D copy exists (no character yet, or a game that hides it)
+    local portrait = Instance.new("ImageLabel")
+    portrait.AnchorPoint = Vector2.new(0.5, 0.5)
+    portrait.Position = UDim2.fromScale(0.5, 0.5)
+    portrait.Size = UDim2.fromOffset(110, 110)
+    portrait.BackgroundTransparency = 1
+    portrait.Parent = stage
+    round(portrait, 8)
+    task.spawn(function()
+        local ok, image = pcall(function()
+            return Players:GetUserThumbnailAsync(LocalPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
+        end)
+        if ok and portrait.Parent then portrait.Image = image end
+    end)
+
+    local viewport = Instance.new("ViewportFrame")
+    viewport.Size = UDim2.fromScale(1, 1)
+    viewport.BackgroundTransparency = 1
+    viewport.Active = true
+    viewport.Ambient = Color3.fromRGB(165, 165, 165)
+    viewport.LightColor = Color3.fromRGB(255, 255, 255)
+    viewport.LightDirection = Vector3.new(0.4, -0.6, 1)
+    viewport.Parent = stage
+
+    local camera = Instance.new("Camera")
+    camera.FieldOfView = 30
+    camera.Parent = viewport
+    viewport.CurrentCamera = camera
+
+    local model, center, yaw, builtAt = nil, Vector3.zero, 18, 0
+    local dragging, lastX = false, 0
+
+    local function hasVisibleGeometry(root)
+        for _, part in ipairs(root:GetDescendants()) do
+            if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" and part.Transparency < 0.95 then
+                return true
+            end
+        end
+        return false
+    end
+
+    local function buildModel()
+        builtAt = os.clock()
+        if model then pcall(function() model:Destroy() end) end
+        model = nil
+        portrait.Visible = true
+
+        local character = LocalPlayer.Character
+        if not character then return end
+
+        local wasArchivable = character.Archivable
+        character.Archivable = true
+        local ok, clone = pcall(function() return character:Clone() end)
+        character.Archivable = wasArchivable
+        if not ok or not clone then return end
+
+        -- display copy only: nothing the game runs, plays or draws over the head comes along
+        for _, inst in ipairs(clone:GetDescendants()) do
+            if inst:IsA("BaseScript") or inst:IsA("Tool") or inst:IsA("Sound") or inst:IsA("BillboardGui")
+                or inst:IsA("ForceField") or inst:IsA("Highlight") then
+                pcall(function() inst:Destroy() end)
+            end
+        end
+        for _, inst in ipairs(clone:GetDescendants()) do
+            if inst:IsA("BasePart") then
+                inst.Anchored = true
+                -- first person and Tung Mode hide the real parts through this modifier
+                pcall(function() inst.LocalTransparencyModifier = 0 end)
+            end
+        end
+
+        if not hasVisibleGeometry(clone) then
+            clone:Destroy()
+            return
+        end
+
+        clone.Parent = viewport
+        clone:PivotTo(CFrame.new())
+        local boxCFrame, boxSize = clone:GetBoundingBox()
+        center = boxCFrame.Position
+
+        -- the character faces -Z, so the camera sits on the -Z side; distance fits both height and width
+        local halfTan = math.tan(rad(camera.FieldOfView) / 2)
+        local aspect = stage.Size.X.Offset / stage.Size.Y.Offset
+        local fitHeight = (boxSize.Y / 2) / halfTan
+        local fitWidth = (boxSize.X / 2) / (halfTan * aspect)
+        local distance = maxn(fitHeight, fitWidth) * 1.12 + boxSize.Z / 2
+        camera.CFrame = CFrame.lookAt(center + Vector3.new(0, boxSize.Y * 0.04, -distance), center)
+
+        model = clone
+        portrait.Visible = false
+    end
+
+    viewport.InputBegan:Connect(function(input)
+        if isPointerBegin(input) then
+            dragging = true
+            lastX = input.Position.X
+        end
+    end)
+    trackConnection(UserInputService.InputChanged:Connect(function(input)
+        if dragging and isPointerMove(input) then
+            yaw = (yaw + (input.Position.X - lastX) * 0.6) % 360
+            lastX = input.Position.X
+        end
+    end))
+    trackConnection(UserInputService.InputEnded:Connect(function(input)
+        if dragging and isPointerBegin(input) then dragging = false end
+    end))
+
+    trackConnection(LocalPlayer.CharacterAdded:Connect(function(character)
+        character:WaitForChild("HumanoidRootPart", 10)
+        -- accessories and clothing finish applying a moment after the spawn
+        task.wait(1.5)
+        if LocalPlayer.Character == character then buildModel() end
+    end))
+    -- appearance can change while the tab is closed, so reopening it refreshes the copy
+    trackConnection(page:GetPropertyChangedSignal("Visible"):Connect(function()
+        if page.Visible and os.clock() - builtAt > 20 then task.spawn(buildModel) end
+    end))
+    task.spawn(buildModel)
+
+    --// Text beside the model
+    local greeting = newLabel(hero, Enum.Font.GothamMedium, 13, THEME.Dim, UDim2.fromOffset(196, 18), UDim2.new(1, -210, 0, 18))
+    greeting.Text = greetingText() .. ","
+    local displayName = newLabel(hero, Enum.Font.GothamBlack, 28, THEME.On, UDim2.fromOffset(196, 38), UDim2.new(1, -210, 0, 34))
+    displayName.Text = LocalPlayer.DisplayName
+    local handle = newLabel(hero, Enum.Font.GothamMedium, 12, THEME.Dim, UDim2.fromOffset(196, 74), UDim2.new(1, -210, 0, 16))
+    handle.Text = "@" .. LocalPlayer.Name
+
+    local divider = Instance.new("Frame")
+    divider.Position = UDim2.fromOffset(196, 100)
+    divider.Size = UDim2.new(1, -210, 0, 1)
+    divider.BackgroundColor3 = THEME.CardLine
+    divider.BorderSizePixel = 0
+    divider.Parent = hero
+
+    local function infoRow(y, name)
+        local key = newLabel(hero, Enum.Font.GothamMedium, 11, THEME.Dim, UDim2.fromOffset(196, y), UDim2.fromOffset(90, 18))
+        key.Text = name
+        return newLabel(hero, Enum.Font.GothamBold, 11, THEME.Text, UDim2.fromOffset(290, y), UDim2.new(1, -304, 0, 18))
+    end
+    local gameValue = infoRow(112, "Game")
+    local ageValue = infoRow(134, "Account age")
+    local idValue = infoRow(156, "User ID")
+    local keyValue = infoRow(178, "Menu key")
+    gameValue.Text = "..."
+    ageValue.Text = tostring(LocalPlayer.AccountAge) .. " days"
+    idValue.Text = tostring(LocalPlayer.UserId)
+    keyValue.Text = shortKeyName(state.MenuKey)
+    local currentName = "Place " .. tostring(game.PlaceId)
+    local onNameKnown = nil
+    task.spawn(function()
+        local ok, info = pcall(function() return MarketplaceService:GetProductInfo(game.PlaceId) end)
+        local name = ok and type(info) == "table" and type(info.Name) == "string" and info.Name or nil
+        gameValue.Text = name or "Unknown"
+        if name then
+            currentName = name
+            if onNameKnown then onNameKnown() end
+        end
+    end)
+
+    --// Stat tiles
+    local tileRow = Instance.new("Frame")
+    tileRow.LayoutOrder = 2
+    tileRow.BackgroundTransparency = 1
+    tileRow.Size = UDim2.new(1, -6, 0, 62)
+    tileRow.Parent = page
+    local tileLayout = Instance.new("UIListLayout")
+    tileLayout.FillDirection = Enum.FillDirection.Horizontal
+    tileLayout.Padding = UDim.new(0, 8)
+    tileLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    tileLayout.Parent = tileRow
+
+    local function newTile(order, caption)
+        local tile = newPanel(tileRow, order, UDim2.new(0.2, -7, 1, 0))
+        local value = newLabel(tile, Enum.Font.GothamBold, 18, THEME.On, UDim2.fromOffset(0, 11), UDim2.new(1, 0, 0, 22))
+        value.TextXAlignment = Enum.TextXAlignment.Center
+        value.Text = "--"
+        local name = newLabel(tile, Enum.Font.GothamMedium, 10, THEME.Dim, UDim2.fromOffset(0, 37), UDim2.new(1, 0, 0, 14))
+        name.TextXAlignment = Enum.TextXAlignment.Center
+        name.Text = caption
+        return value
+    end
+    local statFps = newTile(1, "FPS")
+    local statPing = newTile(2, "PING")
+    local statPlayers = newTile(3, "PLAYERS")
+    local statActive = newTile(4, "ACTIVE MODULES")
+    local statSession = newTile(5, "SESSION")
+
+    local function refreshStats(fps)
+        greeting.Text = greetingText() .. ","
+        keyValue.Text = shortKeyName(state.MenuKey)
+        statFps.Text = tostring(floor(fps + 0.5))
+        local ping = readPing()
+        statPing.Text = ping and (tostring(floor(ping + 0.5)) .. "ms") or "--"
+        statPlayers.Text = tostring(#Players:GetPlayers()) .. "/" .. tostring(Players.MaxPlayers)
+        local active = 0
+        for _, key in ipairs(ACTIVE_KEYS) do
+            if state[key] then active += 1 end
+        end
+        statActive.Text = tostring(active)
+        statSession.Text = clockText(os.clock() - sessionStart)
+    end
+
+    --// Recent servers: every server this script was loaded in, newest first, rejoinable by job id
+    local TeleportService = game:GetService("TeleportService")
+    local SERVERS_FILE = Config.folder .. "/servers.json"
+    local MAX_SERVERS = 6
+    local servers = {}
+    for _, entry in ipairs(Config.readFile(SERVERS_FILE) or {}) do
+        if #servers < MAX_SERVERS and type(entry) == "table"
+            and type(entry.jobId) == "string" and #entry.jobId <= 64 and entry.jobId:match("^[%w%-]+$")
+            and type(entry.placeId) == "number" and entry.placeId > 0
+            and type(entry.name) == "string" and type(entry.seen) == "number" then
+            local universeId = type(entry.universeId) == "number" and entry.universeId > 0 and floor(entry.universeId) or nil
+            servers[#servers + 1] = {
+                jobId = entry.jobId, placeId = floor(entry.placeId), universeId = universeId,
+                name = entry.name:sub(1, 40), seen = entry.seen,
+            }
+        end
+    end
+
+    local function saveServers()
+        local list = {}
+        for _, entry in ipairs(servers) do
+            list[#list + 1] = {
+                jobId = entry.jobId, placeId = entry.placeId, universeId = entry.universeId,
+                name = entry.name, seen = entry.seen,
+            }
+        end
+        Config.writeFile(SERVERS_FILE, list)
+    end
+
+    -- Studio has no job id, and a reserved (private) server cannot be rejoined by job id
+    local rejoinable = game.JobId ~= "" and game.PrivateServerId == ""
+
+    local function touchCurrent()
+        if not rejoinable then return end
+        for index, entry in ipairs(servers) do
+            if entry.jobId == game.JobId then
+                table.remove(servers, index)
+                break
+            end
+        end
+        table.insert(servers, 1, {
+            jobId = game.JobId, placeId = game.PlaceId, universeId = game.GameId > 0 and game.GameId or nil,
+            name = currentName, seen = os.time(),
+        })
+        while #servers > MAX_SERVERS do table.remove(servers) end
+        saveServers()
+    end
+
+    local serversPanel = newPanel(page, 3, UDim2.new(1, -6, 0, 0))
+    serversPanel.AutomaticSize = Enum.AutomaticSize.Y
+    local panelPad = Instance.new("UIPadding")
+    panelPad.PaddingLeft = UDim.new(0, 12)
+    panelPad.PaddingRight = UDim.new(0, 12)
+    panelPad.PaddingTop = UDim.new(0, 8)
+    panelPad.PaddingBottom = UDim.new(0, 12)
+    panelPad.Parent = serversPanel
+    local panelLayout = Instance.new("UIListLayout")
+    panelLayout.Padding = UDim.new(0, 8)
+    panelLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    panelLayout.Parent = serversPanel
+
+    local serversHeader = Instance.new("Frame")
+    serversHeader.LayoutOrder = 1
+    serversHeader.BackgroundTransparency = 1
+    serversHeader.Size = UDim2.new(1, 0, 0, 24)
+    serversHeader.Parent = serversPanel
+    local serversTitle = newLabel(serversHeader, Enum.Font.GothamBold, 12, THEME.On, UDim2.new(), UDim2.new(1, -80, 1, 0))
+    serversTitle.Text = "Recent Servers"
+    local clearButton = createRowButton(serversHeader, "CLEAR", 64)
+    clearButton.Position = UDim2.new(1, -64, 0.5, -11)
+    addHover(clearButton, function() return THEME.Button end)
+
+    local rejoinStatus = newLabel(serversPanel, Enum.Font.Gotham, 10, THEME.Dim, UDim2.new(), UDim2.new(1, 0, 0, 14))
+    rejoinStatus.LayoutOrder = 2
+
+    local serverList = Instance.new("Frame")
+    serverList.LayoutOrder = 3
+    serverList.BackgroundTransparency = 1
+    serverList.Size = UDim2.new(1, 0, 0, 0)
+    serverList.AutomaticSize = Enum.AutomaticSize.Y
+    serverList.Parent = serversPanel
+    local serverLayout = Instance.new("UIListLayout")
+    serverLayout.Padding = UDim.new(0, 6)
+    serverLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    serverLayout.Parent = serverList
+
+    local emptyNote = newLabel(serverList, Enum.Font.Gotham, 12, THEME.Dim, UDim2.new(), UDim2.new(1, 0, 0, 26))
+    emptyNote.LayoutOrder = 9999
+    emptyNote.TextXAlignment = Enum.TextXAlignment.Center
+    emptyNote.Text = "Servers you join will show up here"
+
+    local function agoText(seconds)
+        if seconds < 60 then return "just now" end
+        if seconds < 3600 then return tostring(floor(seconds / 60)) .. "m ago" end
+        if seconds < 86400 then return tostring(floor(seconds / 3600)) .. "h ago" end
+        return tostring(floor(seconds / 86400)) .. "d ago"
+    end
+
+    local pending = nil
+    local rebuildServers
+
+    local function flash(button, text)
+        button.Text = text
+        task.delay(1.5, function()
+            if button.Parent then button.Text = "JOIN" end
+        end)
+    end
+
+    local function join(entry, button)
+        if pending then return end
+        pending = button
+        button.Text = "..."
+        if Config.queueReload then Config.queueReload() end
+        local ok = pcall(TeleportService.TeleportToPlaceInstance, TeleportService, entry.placeId, entry.jobId, LocalPlayer)
+        if not ok then
+            pending = nil
+            if type(clearteleportqueue) == "function" then pcall(clearteleportqueue) end
+            flash(button, "ERROR")
+            return
+        end
+        -- a teleport that fails without an event must not leave the button stuck or the reload queued
+        task.delay(10, function()
+            if pending ~= button then return end
+            pending = nil
+            if type(clearteleportqueue) == "function" then pcall(clearteleportqueue) end
+            if button.Parent then button.Text = "JOIN" end
+        end)
+    end
+
+    local FAIL_TEXT = {
+        [Enum.TeleportResult.GameFull] = "FULL",
+        [Enum.TeleportResult.GameEnded] = "ENDED",
+        [Enum.TeleportResult.GameNotFound] = "ENDED",
+        [Enum.TeleportResult.Unauthorized] = "DENIED",
+    }
+    trackConnection(TeleportService.TeleportInitFailed:Connect(function(player, result)
+        if player ~= LocalPlayer or not pending then return end
+        local button = pending
+        pending = nil
+        if type(clearteleportqueue) == "function" then pcall(clearteleportqueue) end
+        if button.Parent then flash(button, FAIL_TEXT[result] or "FAILED") end
+    end))
+
+    rebuildServers = function()
+        for _, child in ipairs(serverList:GetChildren()) do
+            if child:IsA("Frame") then child:Destroy() end
+        end
+        emptyNote.Visible = #servers == 0
+
+        local okCopy, hasCopy = pcall(function() return Config.localCopy and isfile(Config.localCopy) end)
+        rejoinStatus.Text = (okCopy and hasCopy) and "Joining reloads the copy of this script saved on this PC"
+            or "Joining reloads the script from GitHub, which can be an older version"
+
+        local now = os.time()
+        for order, entry in ipairs(servers) do
+            local isHere = entry.jobId == game.JobId
+
+            local row = Instance.new("Frame")
+            row.LayoutOrder = order
+            row.Size = UDim2.new(1, 0, 0, 52)
+            row.BackgroundColor3 = THEME.Button
+            row.BorderSizePixel = 0
+            row.Parent = serverList
+            round(row, 6)
+            local rowStroke = newStroke(row, THEME.ButtonLine, 1)
+            rowStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+
+            -- the letter tile stays underneath, so a thumbnail that fails to load still leaves something readable
+            local thumb = Instance.new("Frame")
+            thumb.Position = UDim2.fromOffset(6, 6)
+            thumb.Size = UDim2.fromOffset(40, 40)
+            thumb.BackgroundColor3 = THEME.Row
+            thumb.BorderSizePixel = 0
+            thumb.Parent = row
+            round(thumb, 6)
+            local initial = newLabel(thumb, Enum.Font.GothamBlack, 16, THEME.Dim, UDim2.new(), UDim2.fromScale(1, 1))
+            initial.TextXAlignment = Enum.TextXAlignment.Center
+            initial.Text = (entry.name:match("%w") or "?"):upper()
+            if entry.universeId then
+                local icon = Instance.new("ImageLabel")
+                icon.Size = UDim2.fromScale(1, 1)
+                icon.BackgroundTransparency = 1
+                icon.ScaleType = Enum.ScaleType.Crop
+                icon.Image = "rbxthumb://type=GameIcon&id=" .. tostring(entry.universeId) .. "&w=150&h=150"
+                icon.Parent = thumb
+                round(icon, 6)
+            end
+
+            local name = newLabel(row, Enum.Font.GothamBold, 12, THEME.Text, UDim2.fromOffset(54, 9), UDim2.new(1, -134, 0, 16))
+            name.Text = entry.name
+            local detail = newLabel(row, Enum.Font.Gotham, 10, THEME.Dim, UDim2.fromOffset(54, 28), UDim2.new(1, -134, 0, 14))
+            detail.Text = (isHere and "this server" or agoText(now - entry.seen)) .. "  ·  " .. entry.jobId:sub(1, 8)
+
+            local button = createRowButton(row, isHere and "HERE" or "JOIN", 70)
+            addHover(button, function() return THEME.Button end)
+            if not isHere then
+                button.MouseButton1Click:Connect(function() join(entry, button) end)
+            end
+        end
+    end
+
+    clearButton.MouseButton1Click:Connect(function()
+        table.clear(servers)
+        touchCurrent()
+        if not rejoinable then saveServers() end
+        rebuildServers()
+    end)
+
+    onNameKnown = function()
+        touchCurrent()
+        rebuildServers()
+    end
+    Config.refreshServers = rebuildServers
+    touchCurrent()
+    rebuildServers()
+
+    trackConnection(page:GetPropertyChangedSignal("Visible"):Connect(function()
+        if page.Visible then rebuildServers() end
+    end))
+    -- keeps this server's last-seen time fresh, so the list shows when you were really last in it
+    local keepAlive = 0
+    trackConnection(RunService.Heartbeat:Connect(function(dt)
+        keepAlive += dt
+        if keepAlive < 60 then return end
+        keepAlive = 0
+        local entry = servers[1]
+        if rejoinable and entry and entry.jobId == game.JobId then
+            entry.seen = os.time()
+            saveServers()
+        end
+    end))
+
+    -- only runs while the Home tab is on screen
+    local frames, clock = 0, 0
+    trackConnection(RunService.RenderStepped:Connect(function(dt)
+        if not (page.Visible and main.Visible) then
+            frames, clock = 0, 0
+            return
+        end
+        if model then
+            if not dragging then yaw = (yaw + dt * 28) % 360 end
+            -- turns the copy about the middle of its bounding box, so the camera framing stays valid
+            model:PivotTo(CFrame.new(center) * CFrame.Angles(0, rad(yaw), 0) * CFrame.new(-center))
+        end
+        frames += 1
+        clock += dt
+        if clock >= 0.5 then
+            local fps = frames / clock
+            frames, clock = 0, 0
+            refreshStats(fps)
+        end
+    end))
+end)()
 
 --// ESP tab
 currentPage = espPage
@@ -5614,6 +6241,8 @@ do
             end
         end
         sky, created, saved = nil, false, nil
+        Config.currentSky = nil
+        if Config.onSkyChanged then pcall(Config.onSkyChanged) end
     end
 
     local function ensureSky()
@@ -5677,6 +6306,8 @@ do
                 target[face] = faces[i]
             end
             target.CelestialBodiesShown = false
+            Config.currentSky = target
+            if Config.onSkyChanged then pcall(Config.onSkyChanged) end
 
             pcall(function() ContentProvider:PreloadAsync({target}) end)
             if mine ~= token then return end
@@ -6324,6 +6955,75 @@ do
         layer:Destroy()
     end
 end
+
+createSection("Viewmodel");
+(function()
+    local bindName = randomName()
+    local bound = false
+    local savedFov = nil
+    local FIRST_PERSON_RANGE = 4
+
+    local function restoreFov()
+        local camera = workspace.CurrentCamera
+        if savedFov and camera then camera.FieldOfView = savedFov end
+        savedFov = nil
+    end
+
+    local function step()
+        local camera = workspace.CurrentCamera
+        if not camera then return end
+
+        if state.ViewFOVOn then
+            if not savedFov then savedFov = camera.FieldOfView end
+            if camera.FieldOfView ~= state.ViewFOV then camera.FieldOfView = state.ViewFOV end
+        elseif savedFov then
+            restoreFov()
+        end
+
+        if not state.ViewmodelOn then return end
+        local character = LocalPlayer.Character
+        local head = character and character:FindFirstChild("Head")
+        if not head or (camera.CFrame.Position - head.Position).Magnitude >= FIRST_PERSON_RANGE then return end
+
+        -- shifted in camera space, so the offset follows where you look
+        local offset = CFrame.new(state.ViewX, state.ViewY, state.ViewZ)
+        local cameraCFrame = camera.CFrame
+        for _, child in ipairs(camera:GetChildren()) do
+            if child:IsA("Model") and not child:FindFirstChildOfClass("Humanoid") then
+                child:PivotTo(cameraCFrame * offset * cameraCFrame:ToObjectSpace(child:GetPivot()))
+            end
+        end
+    end
+
+    local function stop()
+        if bound then
+            pcall(function() RunService:UnbindFromRenderStep(bindName) end)
+            bound = false
+        end
+        restoreFov()
+    end
+
+    local function start()
+        if bound then return end
+        bound = pcall(function()
+            RunService:BindToRenderStep(bindName, Enum.RenderPriority.Last.Value + 3, step)
+        end)
+    end
+
+    Module.begin("Custom FOV", "ViewFOVOn", function(enabled)
+        if not enabled then restoreFov() end
+    end)
+    createSlider("Field of View", "ViewFOV", 30, 120, 1)
+
+    Module.begin("Viewmodel Offset", "ViewmodelOn")
+    createSlider("Horizontal", "ViewX", -3, 3, 0.05)
+    createSlider("Vertical", "ViewY", -3, 3, 0.05)
+    createSlider("Depth", "ViewZ", -3, 3, 0.05)
+    Module.finish()
+
+    start()
+    Config.cleanups[#Config.cleanups + 1] = stop
+end)()
 
 createSection("Bullet Effects")
 Module.begin("Bullet Tracers", "BulletTracers")
@@ -7608,6 +8308,1029 @@ applySearch()
 
 end
 
+--// Rage tab: teleport to the nearest enemy, shoot in bursts while jittering around them, then return to a saved spot
+currentPage = ragePage
+do
+    local conn = nil
+    local safeSpot = nil
+    local target = nil
+    local phase, phaseEnd = "idle", 0
+    local lastShot = 0
+    local equippedByUs = false
+    local spotButton = nil
+
+    local function getRoot()
+        local character, humanoid = getAlive(LocalPlayer)
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        return character, humanoid, root
+    end
+
+    -- tools sorted by name so a slot number keeps pointing at the same tool whether it is held or in the backpack
+    local function findWeapon(character)
+        local tools = {}
+        for _, container in ipairs({character, LocalPlayer:FindFirstChildOfClass("Backpack")}) do
+            if container then
+                for _, child in ipairs(container:GetChildren()) do
+                    if child:IsA("Tool") then tools[#tools + 1] = child end
+                end
+            end
+        end
+        if state.RageWeapon == "Held" then
+            return character:FindFirstChildOfClass("Tool") or tools[1]
+        end
+        table.sort(tools, function(a, b) return a.Name < b.Name end)
+        return tools[tonumber(state.RageWeapon:match("%d+"))]
+    end
+
+    local function pickTarget(root)
+        local best, bestDistance = nil, state.RageMaxDistance
+        for _, player in ipairs(Players:GetPlayers()) do
+            local isTeammate = player.Team ~= nil and player.Team == LocalPlayer.Team
+            if player ~= LocalPlayer and not (state.RageTeamCheck and isTeammate) then
+                local character = getAlive(player)
+                local targetRoot = character and character:FindFirstChild("HumanoidRootPart")
+                if targetRoot then
+                    local distance = (targetRoot.Position - root.Position).Magnitude
+                    if distance < bestDistance then best, bestDistance = player, distance end
+                end
+            end
+        end
+        return best
+    end
+
+    local function goToSpot(root)
+        if safeSpot then
+            root.CFrame = safeSpot
+            root.AssemblyLinearVelocity = Vector3.zero
+        end
+    end
+
+    local function step()
+        local character, humanoid, root = getRoot()
+        if not root then phase = "idle" return end
+        local now = os.clock()
+
+        if phase == "return" then
+            goToSpot(root)
+            phase, phaseEnd = "idle", now + state.RageCooldown
+            return
+        end
+
+        if phase == "idle" then
+            if now < phaseEnd then return end
+            if not safeSpot then safeSpot = root.CFrame end
+            target = pickTarget(root)
+            if not target then phaseEnd = now + 0.4 return end
+            phase, phaseEnd = "attack", now + state.RageBurst
+        end
+
+        local targetCharacter = getAlive(target)
+        local targetRoot = targetCharacter and targetCharacter:FindFirstChild("HumanoidRootPart")
+        local health = humanoid.Health / maxn(humanoid.MaxHealth, 1) * 100
+        if not targetRoot or now >= phaseEnd or health <= state.RageRetreatHealth then
+            phase = "return"
+            return
+        end
+
+        local tool = findWeapon(character)
+        if tool and tool.Parent ~= character then
+            humanoid:EquipTool(tool)
+            equippedByUs = true
+        end
+
+        local aimPart = resolveTargetPart(targetCharacter) or targetRoot
+        local angle = math.random() * math.pi * 2
+        local height = (math.random() - 0.5) * 3
+        local position
+        if state.RageSide == "Behind" then
+            local spread = (math.random() - 0.5) * state.RageRadius
+            position = (targetRoot.CFrame * CFrame.new(spread, height, state.RageRadius)).Position
+        else
+            position = targetRoot.Position + Vector3.new(math.cos(angle) * state.RageRadius, height, math.sin(angle) * state.RageRadius)
+        end
+        root.CFrame = CFrame.lookAt(position, aimPart.Position)
+        root.AssemblyLinearVelocity = Vector3.zero
+
+        local camera = workspace.CurrentCamera
+        if camera then camera.CFrame = CFrame.lookAt(camera.CFrame.Position, aimPart.Position) end
+
+        if tool and tool.Parent == character and now - lastShot >= state.RageFireDelay / 1000 then
+            lastShot = now
+            if state.RageFire == "Mouse Click" and type(mouse1click) == "function" then
+                mouse1click()
+            else
+                tool:Activate()
+            end
+        end
+    end
+
+    local function stop()
+        if conn then conn:Disconnect(); conn = nil end
+        local _, humanoid, root = getRoot()
+        if root and phase == "attack" then goToSpot(root) end
+        if humanoid and equippedByUs then humanoid:UnequipTools() end
+        equippedByUs = false
+        phase, target = "idle", nil
+    end
+
+    local function start()
+        if conn then conn:Disconnect(); conn = nil end
+        local _, _, root = getRoot()
+        if root and not safeSpot then safeSpot = root.CFrame end
+        phase, phaseEnd = "idle", 0
+        conn = RunService.Heartbeat:Connect(step)
+    end
+
+    createSection("Teleport Strafe")
+    createToggleWithHotkey("Enabled", "RageTP", "RageTPKey", function(enabled)
+        if enabled then start() else stop() end
+    end)
+    createCycle("Weapon", "RageWeapon", {"Held", "Slot 1", "Slot 2", "Slot 3", "Slot 4", "Slot 5"})
+    createCycle("Fire Method", "RageFire", {"Tool Activate", "Mouse Click"})
+    createCycle("Position", "RageSide", {"Around", "Behind"})
+    createSlider("Jitter Radius", "RageRadius", 2, 20, 0.5)
+    createSlider("Fire Delay (ms)", "RageFireDelay", 30, 500, 5)
+    createSlider("Max Distance", "RageMaxDistance", 50, 2000, 50)
+    createToggle("Team Check", "RageTeamCheck")
+
+    createSection("Safe Spot")
+    do
+        spotButton = createRowButton(createRow("Return Spot"), "SET HERE", 90)
+        spotButton.MouseButton1Click:Connect(function()
+            local _, _, root = getRoot()
+            if not root then return end
+            safeSpot = root.CFrame
+            spotButton.Text = "SAVED"
+            task.delay(1, function()
+                if spotButton and spotButton.Parent then spotButton.Text = "SET HERE" end
+            end)
+        end)
+    end
+    createSlider("Burst Time (s)", "RageBurst", 1, 15, 0.5)
+    createSlider("Cooldown (s)", "RageCooldown", 0.5, 10, 0.5)
+    createSlider("Retreat Below HP %", "RageRetreatHealth", 0, 90, 5)
+
+    do
+        local panicButton = createRowButton(createRow("All Rage Features"), "DISABLE", 90)
+        panicButton.MouseButton1Click:Connect(function()
+            for _, key in ipairs({"RageTP", "AntiAim", "HitboxOn", "AutoFire", "RapidFire"}) do
+                local set = Config.toggles[key]
+                if set then set(false) end
+            end
+        end)
+    end
+
+    Config.cleanups[#Config.cleanups + 1] = stop
+end
+
+--// Rage tab, part 2: anti-aim, hitbox expander, auto fire, rapid fire
+currentPage = ragePage
+do
+    local function heldTool()
+        local character = LocalPlayer.Character
+        return character, character and character:FindFirstChildOfClass("Tool")
+    end
+
+    local function activate(tool)
+        if state.RageFire == "Mouse Click" and type(mouse1click) == "function" then
+            mouse1click()
+        else
+            tool:Activate()
+        end
+    end
+
+    -- Anti-aim: turns the character away from the camera so the model faces somewhere other than where you aim
+    local aaConn, aaHumanoid, aaAutoRotate = nil, nil, nil
+
+    local function stopAntiAim()
+        if aaConn then aaConn:Disconnect(); aaConn = nil end
+        if aaHumanoid and aaHumanoid.Parent and aaAutoRotate ~= nil then aaHumanoid.AutoRotate = aaAutoRotate end
+        aaHumanoid, aaAutoRotate = nil, nil
+    end
+
+    local function startAntiAim()
+        stopAntiAim()
+        aaConn = RunService.Heartbeat:Connect(function()
+            local character, humanoid = getAlive(LocalPlayer)
+            local root = character and character:FindFirstChild("HumanoidRootPart")
+            local camera = workspace.CurrentCamera
+            if not root or not camera or humanoid.Sit then return end
+            -- Teleport Strafe aims the character itself, so leave rotation alone while it runs
+            if state.RageTP then return end
+            if humanoid ~= aaHumanoid then
+                aaHumanoid, aaAutoRotate = humanoid, humanoid.AutoRotate
+            end
+            humanoid.AutoRotate = false
+
+            local look = camera.CFrame.LookVector
+            local yaw = math.atan2(-look.X, -look.Z) + math.pi
+            if state.AntiAimMode == "Jitter" then
+                yaw += rad((math.random() - 0.5) * 2 * state.AntiAimAngle)
+            elseif state.AntiAimMode == "Random" then
+                yaw = math.random() * math.pi * 2
+            end
+            root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, yaw, 0)
+        end)
+    end
+
+    -- Hitbox expander: only changes how enemy parts look and collide on your client
+    local resized = {}
+    local hitboxConn, hitboxClock = nil, 0
+
+    local function restoreHitboxes()
+        for part, original in pairs(resized) do
+            if part.Parent then
+                part.Size = original.size
+                part.Transparency = original.transparency
+                part.CanCollide = original.canCollide
+            end
+        end
+        table.clear(resized)
+    end
+
+    local function stopHitbox()
+        if hitboxConn then hitboxConn:Disconnect(); hitboxConn = nil end
+        restoreHitboxes()
+    end
+
+    local function startHitbox()
+        stopHitbox()
+        hitboxConn = RunService.Heartbeat:Connect(function(dt)
+            hitboxClock += dt
+            if hitboxClock < 0.2 then return end
+            hitboxClock = 0
+            for part in pairs(resized) do
+                if not part.Parent then resized[part] = nil end
+            end
+            for _, player in ipairs(Players:GetPlayers()) do
+                local isTeammate = player.Team ~= nil and player.Team == LocalPlayer.Team
+                if player ~= LocalPlayer and not (state.HitboxTeamCheck and isTeammate) then
+                    local character = getAlive(player)
+                    local part = character and character:FindFirstChild(state.HitboxPart)
+                    if part and part:IsA("BasePart") then
+                        if not resized[part] then
+                            resized[part] = {size = part.Size, transparency = part.Transparency, canCollide = part.CanCollide}
+                        end
+                        part.Size = Vector3.one * state.HitboxSize
+                        part.Transparency = state.HitboxTransparency / 100
+                        part.CanCollide = false
+                    end
+                end
+            end
+        end)
+    end
+
+    -- Auto fire: aims at the enemy closest to the crosshair and shoots with no key held
+    local autoConn, lastAutoShot = nil, 0
+
+    local function stopAutoFire()
+        if autoConn then autoConn:Disconnect(); autoConn = nil end
+    end
+
+    local function startAutoFire()
+        stopAutoFire()
+        autoConn = RunService.Heartbeat:Connect(function()
+            local character, tool = heldTool()
+            local camera = workspace.CurrentCamera
+            if not tool or not camera or not getAlive(LocalPlayer) then return end
+
+            local center = aimCenter()
+            local bestPart, bestScore = nil, state.AutoFireFOV
+            for _, player in ipairs(Players:GetPlayers()) do
+                local isTeammate = player.Team ~= nil and player.Team == LocalPlayer.Team
+                if player ~= LocalPlayer and not (state.AutoFireTeam and isTeammate) then
+                    local targetCharacter = getAlive(player)
+                    local aimPart = targetCharacter and resolveTargetPart(targetCharacter)
+                    if aimPart then
+                        local point, onScreen = camera:WorldToViewportPoint(aimPart.Position)
+                        local score = (Vector2.new(point.X, point.Y) - center).Magnitude
+                        if onScreen and score < bestScore
+                            and (not state.AutoFireWall or hasLineOfSight(aimPart, targetCharacter)) then
+                            bestPart, bestScore = aimPart, score
+                        end
+                    end
+                end
+            end
+            if not bestPart then return end
+
+            if state.AutoFireSnap then
+                camera.CFrame = CFrame.lookAt(camera.CFrame.Position, bestPart.Position)
+            end
+            local now = os.clock()
+            if now - lastAutoShot >= state.AutoFireDelay / 1000 then
+                lastAutoShot = now
+                activate(tool)
+            end
+        end)
+    end
+
+    -- Rapid fire: re-activates the held tool while the mouse button is down
+    local rapidConn, lastRapidShot = nil, 0
+
+    local function stopRapidFire()
+        if rapidConn then rapidConn:Disconnect(); rapidConn = nil end
+    end
+
+    local function startRapidFire()
+        stopRapidFire()
+        rapidConn = RunService.Heartbeat:Connect(function()
+            if not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then return end
+            local _, tool = heldTool()
+            local now = os.clock()
+            if tool and now - lastRapidShot >= state.RapidFireDelay / 1000 then
+                lastRapidShot = now
+                tool:Activate()
+            end
+        end)
+    end
+
+    createSection("Anti-Aim")
+    createToggle("Enabled", "AntiAim", function(enabled)
+        if enabled then startAntiAim() else stopAntiAim() end
+    end)
+    createCycle("Mode", "AntiAimMode", {"Jitter", "Backwards", "Random"})
+    createSlider("Jitter Angle", "AntiAimAngle", 10, 180, 5)
+
+    createSection("Hitbox Expander")
+    createToggle("Enabled", "HitboxOn", function(enabled)
+        if enabled then startHitbox() else stopHitbox() end
+    end)
+    createCycle("Part", "HitboxPart", {"HumanoidRootPart", "Head"}, restoreHitboxes)
+    createSlider("Size", "HitboxSize", 2, 30, 1)
+    createSlider("Transparency", "HitboxTransparency", 0, 100, 5)
+    createToggle("Team Check", "HitboxTeamCheck")
+
+    createSection("Auto Fire")
+    createToggle("Auto Fire", "AutoFire", function(enabled)
+        if enabled then startAutoFire() else stopAutoFire() end
+    end)
+    createSlider("FOV", "AutoFireFOV", 20, 600, 10)
+    createSlider("Fire Delay (ms)", "AutoFireDelay", 20, 500, 5)
+    createToggle("Snap Camera", "AutoFireSnap")
+    createToggle("Wall Check", "AutoFireWall")
+    createToggle("Team Check", "AutoFireTeam")
+    createToggle("Rapid Fire", "RapidFire", function(enabled)
+        if enabled then startRapidFire() else stopRapidFire() end
+    end)
+    createSlider("Rapid Delay (ms)", "RapidFireDelay", 20, 300, 5)
+
+    Config.cleanups[#Config.cleanups + 1] = function()
+        stopAntiAim()
+        stopHitbox()
+        stopAutoFire()
+        stopRapidFire()
+    end
+end
+
+--// Preview tab: your avatar with the current ESP, skybox, weapon wrap and sounds applied
+currentPage = Config.previewPage
+do
+    local FACES = {"SkyboxBk", "SkyboxDn", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxUp"}
+    local FOV = 35
+    local HEIGHT = 320
+    local GUN_OFFSET = CFrame.new(1.7, 0.2, -1.1)
+    local SKELETON_R15 = {
+        {"Head", "UpperTorso"}, {"UpperTorso", "LowerTorso"},
+        {"UpperTorso", "LeftUpperArm"}, {"LeftUpperArm", "LeftLowerArm"}, {"LeftLowerArm", "LeftHand"},
+        {"UpperTorso", "RightUpperArm"}, {"RightUpperArm", "RightLowerArm"}, {"RightLowerArm", "RightHand"},
+        {"LowerTorso", "LeftUpperLeg"}, {"LeftUpperLeg", "LeftLowerLeg"}, {"LeftLowerLeg", "LeftFoot"},
+        {"LowerTorso", "RightUpperLeg"}, {"RightUpperLeg", "RightLowerLeg"}, {"RightLowerLeg", "RightFoot"},
+    }
+    local SKELETON_R6 = {
+        {"Head", "Torso"}, {"Torso", "Left Arm"}, {"Torso", "Right Arm"}, {"Torso", "Left Leg"}, {"Torso", "Right Leg"},
+    }
+
+    local holder = Instance.new("Frame")
+    holder.Name = randomName()
+    holder.LayoutOrder = -1
+    holder.Size = UDim2.new(1, -6, 0, HEIGHT)
+    holder.BackgroundColor3 = THEME.Row
+    holder.BorderSizePixel = 0
+    holder.ClipsDescendants = true
+    holder.Parent = Config.previewPage
+    round(holder, 10)
+    newStroke(holder, THEME.CardLine, 1).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+
+    local viewport = Instance.new("ViewportFrame")
+    viewport.Size = UDim2.fromScale(1, 1)
+    viewport.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+    viewport.BorderSizePixel = 0
+    viewport.Ambient = Color3.fromRGB(150, 150, 150)
+    viewport.LightColor = Color3.fromRGB(255, 255, 255)
+    viewport.LightDirection = Vector3.new(0.3, -0.5, 1)
+    viewport.Parent = holder
+
+    local camera = Instance.new("Camera")
+    camera.FieldOfView = FOV
+    camera.Parent = viewport
+    viewport.CurrentCamera = camera
+
+    local overlay = Instance.new("Frame")
+    overlay.BackgroundTransparency = 1
+    overlay.Size = UDim2.fromScale(1, 1)
+    overlay.ZIndex = 2
+    overlay.Parent = holder
+
+    local statusLabel = Instance.new("TextLabel")
+    statusLabel.BackgroundTransparency = 1
+    statusLabel.Size = UDim2.fromScale(1, 1)
+    statusLabel.Font = Enum.Font.GothamMedium
+    statusLabel.TextSize = 12
+    statusLabel.TextColor3 = THEME.Dim
+    statusLabel.Text = "Open this tab to load your avatar"
+    statusLabel.ZIndex = 3
+    statusLabel.Parent = holder
+
+    local noteLabel = Instance.new("TextLabel")
+    noteLabel.BackgroundTransparency = 1
+    noteLabel.AnchorPoint = Vector2.new(0, 1)
+    noteLabel.Position = UDim2.new(0, 10, 1, -8)
+    noteLabel.Size = UDim2.new(1, -20, 0, 14)
+    noteLabel.Font = Enum.Font.Gotham
+    noteLabel.TextSize = 11
+    noteLabel.TextXAlignment = Enum.TextXAlignment.Left
+    noteLabel.TextColor3 = THEME.Dim
+    noteLabel.Text = ""
+    noteLabel.ZIndex = 3
+    noteLabel.Parent = holder
+
+    local skyLabel = Instance.new("TextLabel")
+    skyLabel.BackgroundTransparency = 1
+    skyLabel.AnchorPoint = Vector2.new(1, 1)
+    skyLabel.Position = UDim2.new(1, -10, 1, -8)
+    skyLabel.Size = UDim2.new(0, 160, 0, 14)
+    skyLabel.Font = Enum.Font.Gotham
+    skyLabel.TextSize = 11
+    skyLabel.TextXAlignment = Enum.TextXAlignment.Right
+    skyLabel.TextColor3 = THEME.Dim
+    skyLabel.Text = ""
+    skyLabel.ZIndex = 3
+    skyLabel.Parent = holder
+
+    -- ESP overlay pieces, created once and restyled every frame
+    local function newLine()
+        local line = Instance.new("Frame")
+        line.AnchorPoint = Vector2.new(0.5, 0.5)
+        line.BorderSizePixel = 0
+        line.Visible = false
+        line.ZIndex = 2
+        line.Parent = overlay
+        return line
+    end
+
+    local function setLine(line, a, b, color, thickness)
+        local delta = b - a
+        line.Visible = true
+        line.Position = UDim2.fromOffset((a.X + b.X) / 2, (a.Y + b.Y) / 2)
+        line.Size = UDim2.fromOffset(delta.Magnitude, thickness)
+        line.Rotation = math.deg(math.atan2(delta.Y, delta.X))
+        line.BackgroundColor3 = color
+    end
+
+    local function newLabel(alignment)
+        local label = Instance.new("TextLabel")
+        label.BackgroundTransparency = 1
+        label.Font = Enum.Font.GothamBold
+        label.TextStrokeTransparency = 0.4
+        label.TextXAlignment = Enum.TextXAlignment.Center
+        label.TextYAlignment = alignment or Enum.TextYAlignment.Center
+        label.Visible = false
+        label.ZIndex = 3
+        label.Parent = overlay
+        return label
+    end
+
+    local box = Instance.new("Frame")
+    box.BackgroundTransparency = 1
+    box.BorderSizePixel = 0
+    box.Visible = false
+    box.ZIndex = 2
+    box.Parent = overlay
+    local boxStroke = Instance.new("UIStroke")
+    boxStroke.Thickness = 1.5
+    boxStroke.Parent = box
+
+    local corners, skeletonLines = {}, {}
+    for i = 1, 8 do corners[i] = newLine() end
+    for i = 1, #SKELETON_R15 do skeletonLines[i] = newLine() end
+    local tracerLine = newLine()
+
+    local healthBack = Instance.new("Frame")
+    healthBack.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+    healthBack.BorderSizePixel = 0
+    healthBack.Visible = false
+    healthBack.ZIndex = 2
+    healthBack.Parent = overlay
+    local healthFill = Instance.new("Frame")
+    healthFill.AnchorPoint = Vector2.new(0, 1)
+    healthFill.Position = UDim2.fromScale(0, 1)
+    healthFill.BorderSizePixel = 0
+    healthFill.ZIndex = 3
+    healthFill.Parent = healthBack
+
+    local nameLabel = newLabel()
+    local infoLabel = newLabel(Enum.TextYAlignment.Top)
+
+    -- own projection, so it does not depend on how a ViewportFrame camera reports its viewport size
+    local function project(position, width, height)
+        local relative = camera.CFrame:PointToObjectSpace(position)
+        local depth = -relative.Z
+        if depth < 0.1 then return nil end
+        local scale = 1 / (depth * math.tan(rad(FOV) / 2))
+        local aspect = width / height
+        return Vector2.new((relative.X * scale / aspect * 0.5 + 0.5) * width, (0.5 - relative.Y * scale * 0.5) * height)
+    end
+
+    -- the avatar
+    local model, basePivot, boxCenter, boxSize = nil, nil, Vector3.zero, Vector3.one
+    local building = false
+    local yaw = rad(30)
+    local dragging, lastX = false, 0
+    local chamsSaved, chamsSig = {}, nil
+    local baseDistance, camDistance = 10, 10 -- scroll-to-zoom, reset on every avatar (re)load
+
+    local function prepareItem(item)
+        if item:IsA("BaseScript") or item:IsA("Sound") or item:IsA("Tool") or item:IsA("Highlight")
+            or item:IsA("ForceField") or item:IsA("BillboardGui") then
+            item:Destroy()
+        elseif item:IsA("BasePart") then
+            item.Anchored = true
+            item.CanCollide = false
+            item.CanQuery = false
+            item.CanTouch = false
+        end
+    end
+
+    -- a clean avatar from your description; if that fails, a copy of the live character
+    local function fetchModel()
+        local ok, result = pcall(function()
+            local description = Players:GetHumanoidDescriptionFromUserId(LocalPlayer.UserId)
+            return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
+        end)
+        if ok and result then return result end
+
+        local character = LocalPlayer.Character
+        if not character then return nil end
+        local archivable = character.Archivable
+        character.Archivable = true
+        local copied, clone = pcall(function() return character:Clone() end)
+        character.Archivable = archivable
+        return copied and clone or nil
+    end
+
+    local function restoreChams()
+        for part, original in pairs(chamsSaved) do
+            if part.Parent then
+                part.Color, part.Material, part.Transparency = original.color, original.material, original.transparency
+            end
+        end
+        table.clear(chamsSaved)
+        chamsSig = nil
+    end
+
+    local function syncChams()
+        local signature = state.ShowChams and table.concat({tostring(state.ChamsColor), state.ChamsOpacity}, "|") or "off"
+        if signature == chamsSig or not model then return end
+        chamsSig = signature
+        if signature == "off" then
+            restoreChams()
+            chamsSig = signature
+            return
+        end
+        for _, part in ipairs(model:GetDescendants()) do
+            if part:IsA("BasePart") then
+                if not chamsSaved[part] then
+                    chamsSaved[part] = {color = part.Color, material = part.Material, transparency = part.Transparency}
+                end
+                part.Color = state.ChamsColor
+                part.Material = Enum.Material.Neon
+                part.Transparency = math.max(chamsSaved[part].transparency, 1 - state.ChamsOpacity / 100)
+            end
+        end
+    end
+
+    -- the test weapon: plain blocks, so every wrap and effect has the same surfaces to show on
+    local gun, muzzle, gunParts = Instance.new("Model"), nil, {}
+    do
+        local function block(name, size, offset, color)
+            local part = Instance.new("Part")
+            part.Name = name
+            part.Size = size
+            part.Color = color
+            part.Material = Enum.Material.SmoothPlastic
+            part.Anchored = true
+            part.CanCollide = false
+            part.CanQuery = false
+            part.CanTouch = false
+            part.CFrame = offset
+            part.Parent = gun
+            return part
+        end
+        local body = block("Body", Vector3.new(0.35, 0.5, 2.2), CFrame.new(0, 0, 0), Color3.fromRGB(70, 70, 74))
+        gunParts = {
+            body,
+            block("Barrel", Vector3.new(0.18, 0.18, 1.2), CFrame.new(0, 0.08, -1.6), Color3.fromRGB(45, 45, 48)),
+            block("Grip", Vector3.new(0.3, 0.8, 0.4), CFrame.new(0, -0.6, 0.6) * CFrame.Angles(rad(12), 0, 0), Color3.fromRGB(55, 55, 58)),
+            block("Sight", Vector3.new(0.12, 0.2, 0.3), CFrame.new(0, 0.35, -0.5), Color3.fromRGB(45, 45, 48)),
+            block("Stock", Vector3.new(0.3, 0.45, 0.9), CFrame.new(0, -0.05, 1.55), Color3.fromRGB(60, 60, 64)),
+        }
+        muzzle = block("Muzzle", Vector3.new(0.1, 0.1, 0.1), CFrame.new(0, 0.08, -2.25), Color3.new(1, 1, 1))
+        muzzle.Transparency = 1
+        gun.PrimaryPart = body
+    end
+
+    -- weapon wrap, applied the same way the real weapon wrap does it: a Texture on every face
+    local wrapContent, wrapToken, wrapLoadSig, wrapStyleSig = nil, 0, nil, nil
+    local wrapTextures, wrapScroll = {}, 0
+
+    local function applyWrap()
+        for _, part in ipairs(gunParts) do
+            for _, child in ipairs(part:GetChildren()) do
+                if child:IsA("Texture") then child:Destroy() end
+            end
+        end
+        table.clear(wrapTextures)
+        if not (state.WeaponWrap and wrapContent) then return end
+        for _, part in ipairs(gunParts) do
+            for _, face in ipairs(Enum.NormalId:GetEnumItems()) do
+                local texture = Instance.new("Texture")
+                texture.Face = face
+                texture.Texture = wrapContent
+                texture.Transparency = 1 - state.WeaponWrapOpacity / 100
+                texture.Color3 = state.WeaponWrapTint
+                texture.StudsPerTileU = state.WeaponWrapScale
+                texture.StudsPerTileV = state.WeaponWrapScale
+                texture.Parent = part
+                wrapTextures[#wrapTextures + 1] = texture
+            end
+        end
+    end
+
+    local function loadWrap()
+        wrapToken += 1
+        local mine = wrapToken
+        wrapContent = nil
+        if not state.WeaponWrap then applyWrap() return end
+        task.spawn(function()
+            local content = nil
+            if state.WeaponWrapPreset == "Custom" then
+                if state.WrapCustomId ~= "" then content = "rbxassetid://" .. state.WrapCustomId end
+            elseif Config.loadWrapTexture then
+                local ok, result = pcall(Config.loadWrapTexture, state.WeaponWrapPreset)
+                if ok then content = result end
+            end
+            if mine ~= wrapToken then return end
+            wrapContent = content
+            applyWrap()
+        end)
+    end
+
+    local function syncWrap()
+        local loadSig = table.concat({tostring(state.WeaponWrap), state.WeaponWrapPreset, state.WrapCustomId}, "|")
+        local styleSig = table.concat({state.WeaponWrapOpacity, state.WeaponWrapScale, tostring(state.WeaponWrapTint)}, "|")
+        if loadSig ~= wrapLoadSig then
+            wrapLoadSig, wrapStyleSig = loadSig, styleSig
+            loadWrap()
+        elseif styleSig ~= wrapStyleSig then
+            wrapStyleSig = styleSig
+            applyWrap()
+        end
+    end
+
+    -- skybox behind the avatar: a Sky copy inside the viewport, following the one the Skybox setting applies
+    local previewSky = nil
+    local function syncSky()
+        local source = Config.currentSky
+        if not (source and source.Parent) then
+            if previewSky then previewSky:Destroy(); previewSky = nil end
+            skyLabel.Text = ""
+            return
+        end
+        if not previewSky then
+            previewSky = Instance.new("Sky")
+            previewSky.CelestialBodiesShown = false
+            previewSky.Parent = viewport
+        end
+        for _, face in ipairs(FACES) do
+            if previewSky[face] ~= source[face] then previewSky[face] = source[face] end
+        end
+        skyLabel.Text = "Sky: " .. tostring(state.SkyPreset)
+    end
+    Config.onSkyChanged = syncSky
+
+    local function installModel(built)
+        if model then model:Destroy() end
+        restoreChams()
+        for _, item in ipairs(built:GetDescendants()) do pcall(prepareItem, item) end
+        local humanoid = built:FindFirstChildOfClass("Humanoid")
+        if humanoid then
+            humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+            humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+        end
+        built:PivotTo(CFrame.new(0, 0, 0))
+        built.Parent = viewport
+        model = built
+        local boxCFrame, size = built:GetBoundingBox()
+        boxCenter, boxSize = boxCFrame.Position, size
+        basePivot = built:GetPivot()
+        local distance = size.Y / 0.72 / (2 * math.tan(rad(FOV) / 2))
+        baseDistance, camDistance = distance, distance
+        camera.CFrame = CFrame.lookAt(boxCenter + Vector3.new(0, 0.4, -distance), boxCenter)
+        statusLabel.Visible = false
+    end
+
+    local function ensureModel(force)
+        if building or (model and not force) then return end
+        building = true
+        statusLabel.Visible = true
+        statusLabel.Text = "Loading your avatar..."
+        task.spawn(function()
+            local built = fetchModel()
+            building = false
+            if built then
+                installModel(built)
+            else
+                statusLabel.Text = "Could not load your avatar"
+            end
+        end)
+    end
+
+    -- shot, hit and kill tests
+    local function playPreset(name, volume)
+        for _, entry in ipairs(Config.shotSounds or {}) do
+            if entry.name == name then
+                local sound = Instance.new("Sound")
+                sound.Name = "PreviewSound"
+                sound.SoundId = entry.id
+                sound.Volume = volume
+                pcall(function() SilentAim.bulletEffects.ownSounds[sound] = true end)
+                sound.Parent = holder
+                sound:Play()
+                task.delay(4, function() sound:Destroy() end)
+                return
+            end
+        end
+    end
+
+    local function spawnFx(part, lifetime)
+        part.Anchored = true
+        part.CanCollide = false
+        part.CanQuery = false
+        part.CanTouch = false
+        part.CastShadow = false
+        part.Material = Enum.Material.Neon
+        part.Parent = viewport
+        task.delay(lifetime, function() part:Destroy() end)
+    end
+
+    local function fire()
+        if state.PreviewWeapon and muzzle.Parent then
+            local origin = muzzle.CFrame
+            if state.MuzzleFlash then
+                local flash = Instance.new("Part")
+                flash.Shape = Enum.PartType.Ball
+                flash.Size = Vector3.one * 0.5 * state.MuzzleFlashSize
+                flash.Color = state.MuzzleFlashColor
+                flash.CFrame = origin
+                spawnFx(flash, 0.07)
+            end
+            if state.BulletTracers then
+                local tracer = Instance.new("Part")
+                local width = math.max(state.BulletTracerWidth * 0.4, 0.03)
+                tracer.Size = Vector3.new(width, width, 40)
+                tracer.Color = state.BulletTracerColor
+                tracer.Transparency = 1 - state.BulletTracerOpacity / 100
+                tracer.CFrame = origin * CFrame.new(0, 0, -20)
+                spawnFx(tracer, math.min(state.BulletTracerLifetime, 0.4))
+            end
+        end
+        -- the sound always plays, so a preset can be auditioned with the override still off
+        playPreset(state.ShotSoundPreset, state.ShotSoundVolume)
+    end
+
+    local function updateEsp(width, height)
+        local half = boxSize / 2
+        local minX, minY, maxX, maxY = huge, huge, -huge, -huge
+        for sx = -1, 1, 2 do
+            for sy = -1, 1, 2 do
+                for sz = -1, 1, 2 do
+                    local point = project(boxCenter + Vector3.new(half.X * sx, half.Y * sy, half.Z * sz), width, height)
+                    if point then
+                        minX, maxX = minn(minX, point.X), maxn(maxX, point.X)
+                        minY, maxY = minn(minY, point.Y), maxn(maxY, point.Y)
+                    end
+                end
+            end
+        end
+        if minX == huge then return end
+        local boxWidth, boxHeight = maxX - minX, maxY - minY
+        local color = state.ESPColor
+
+        local full = state.ShowBox and state.BoxStyle == "Full"
+        box.Visible = full
+        if full then
+            box.Position = UDim2.fromOffset(minX, minY)
+            box.Size = UDim2.fromOffset(boxWidth, boxHeight)
+            box.BackgroundColor3 = color
+            box.BackgroundTransparency = state.BoxFill and 0.85 or 1
+            boxStroke.Color = color
+        end
+
+        local bracket = state.ShowBox and state.BoxStyle == "Corners"
+        local length = minn(boxWidth, boxHeight) * 0.25
+        local segments = {
+            {Vector2.new(minX, minY), Vector2.new(minX + length, minY)}, {Vector2.new(minX, minY), Vector2.new(minX, minY + length)},
+            {Vector2.new(maxX, minY), Vector2.new(maxX - length, minY)}, {Vector2.new(maxX, minY), Vector2.new(maxX, minY + length)},
+            {Vector2.new(minX, maxY), Vector2.new(minX + length, maxY)}, {Vector2.new(minX, maxY), Vector2.new(minX, maxY - length)},
+            {Vector2.new(maxX, maxY), Vector2.new(maxX - length, maxY)}, {Vector2.new(maxX, maxY), Vector2.new(maxX, maxY - length)},
+        }
+        for i, line in ipairs(corners) do
+            if bracket then setLine(line, segments[i][1], segments[i][2], color, 1.5) else line.Visible = false end
+        end
+
+        local liveHumanoid = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+        local ratio = liveHumanoid and math.clamp(liveHumanoid.Health / maxn(liveHumanoid.MaxHealth, 1), 0, 1) or 1
+        healthBack.Visible = state.ShowHealth
+        if state.ShowHealth then
+            healthBack.Position = UDim2.fromOffset(minX - 8, minY)
+            healthBack.Size = UDim2.fromOffset(4, boxHeight)
+            healthFill.Size = UDim2.fromScale(1, ratio)
+            healthFill.BackgroundColor3 = Color3.fromHSV(ratio * 0.33, 1, 1)
+        end
+
+        local textSize = state.TextSize
+        nameLabel.Visible = state.ShowName
+        if state.ShowName then
+            nameLabel.TextSize = textSize
+            nameLabel.TextColor3 = color
+            nameLabel.Text = LocalPlayer.DisplayName
+            nameLabel.Size = UDim2.fromOffset(200, textSize + 2)
+            nameLabel.Position = UDim2.fromOffset((minX + maxX) / 2 - 100, minY - textSize - 4)
+        end
+
+        local lines = {}
+        if state.ShowDistance then lines[#lines + 1] = "[24m]" end
+        if state.ShowTool and state.PreviewWeapon then lines[#lines + 1] = "Blaster" end
+        infoLabel.Visible = #lines > 0
+        if #lines > 0 then
+            infoLabel.TextSize = textSize
+            infoLabel.TextColor3 = color
+            infoLabel.Text = table.concat(lines, "\n")
+            infoLabel.Size = UDim2.fromOffset(200, (textSize + 2) * #lines)
+            infoLabel.Position = UDim2.fromOffset((minX + maxX) / 2 - 100, maxY + 2)
+        end
+
+        if state.ShowTracer then
+            local origin = state.TracerOrigin == "Center" and Vector2.new(width / 2, height / 2) or Vector2.new(width / 2, height)
+            setLine(tracerLine, origin, Vector2.new((minX + maxX) / 2, maxY), color, state.TracerThickness)
+        else
+            tracerLine.Visible = false
+        end
+
+        local pairsList = model:FindFirstChild("UpperTorso") and SKELETON_R15 or SKELETON_R6
+        for i, line in ipairs(skeletonLines) do
+            local pair = state.ShowSkeleton and pairsList[i]
+            local a = pair and model:FindFirstChild(pair[1])
+            local b = pair and model:FindFirstChild(pair[2])
+            local pa = a and project(a.Position, width, height)
+            local pb = b and project(b.Position, width, height)
+            if pa and pb then setLine(line, pa, pb, color, 1.5) else line.Visible = false end
+        end
+
+        noteLabel.Text = state.ESP and "" or "ESP is switched off in game, this shows your ESP settings"
+    end
+
+    local gunShown = false
+    local lastSkyCheck = 0
+    local function update(dt)
+        if not model then return end
+        local size = holder.AbsoluteSize
+        if size.X < 10 or size.Y < 10 then return end
+
+        if state.PreviewSpin and not dragging then yaw += dt * 0.7 end
+        model:PivotTo(basePivot * CFrame.Angles(0, yaw, 0))
+        camera.CFrame = CFrame.lookAt(boxCenter + Vector3.new(0, 0.4, -camDistance), boxCenter)
+
+        local wantGun = state.PreviewWeapon
+        if wantGun ~= gunShown then
+            gunShown = wantGun
+            gun.Parent = wantGun and viewport or nil
+        end
+        if wantGun then gun:PivotTo(model:GetPivot() * GUN_OFFSET) end
+
+        syncChams()
+        syncWrap()
+        if #wrapTextures > 0 and state.WeaponWrapAnimate then
+            wrapScroll = (wrapScroll + dt * state.WeaponWrapSpeed * 0.2) % state.WeaponWrapScale
+            for _, texture in ipairs(wrapTextures) do
+                texture.OffsetStudsU = wrapScroll
+                texture.OffsetStudsV = wrapScroll * 0.6
+            end
+        end
+
+        local now = os.clock()
+        if now - lastSkyCheck > 0.15 then -- was 0.5s, switching the skybox felt laggy in here
+            lastSkyCheck = now
+            syncSky()
+        end
+
+        updateEsp(size.X, size.Y)
+    end
+
+    -- drag to turn the avatar, scroll to zoom
+    local catcher = Instance.new("TextButton")
+    catcher.BackgroundTransparency = 1
+    catcher.Text = ""
+    catcher.AutoButtonColor = false
+    catcher.Size = UDim2.fromScale(1, 1)
+    catcher.ZIndex = 5
+    catcher.Parent = holder
+    catcher.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging, lastX = true, input.Position.X
+            local connection
+            connection = input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                    connection:Disconnect()
+                end
+            end)
+        end
+    end)
+    catcher.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            yaw += (input.Position.X - lastX) * 0.01
+            lastX = input.Position.X
+        end
+    end)
+
+    trackConnection(UserInputService.InputChanged:Connect(function(input)
+        if input.UserInputType ~= Enum.UserInputType.MouseWheel then return end
+        if not Config.previewPage.Visible then return end
+        local mouse = UserInputService:GetMouseLocation()
+        local pos, size = holder.AbsolutePosition, holder.AbsoluteSize
+        if mouse.X < pos.X or mouse.X > pos.X + size.X or mouse.Y < pos.Y or mouse.Y > pos.Y + size.Y then return end
+        camDistance = clamp(camDistance - input.Position.Z * baseDistance * 0.12, baseDistance * 0.35, baseDistance * 2.5)
+    end))
+
+    Config.previewPage:GetPropertyChangedSignal("Visible"):Connect(function()
+        if Config.previewPage.Visible then
+            ensureModel(false)
+            syncSky() -- don't wait up to 0.15s for the first frame to pick up the current skybox
+        end
+    end)
+    trackConnection(RunService.RenderStepped:Connect(function(dt)
+        if Config.previewPage.Visible then pcall(update, dt) end
+    end))
+
+    createSection("Preview")
+    createToggle("Hold Weapon", "PreviewWeapon")
+    createToggle("Spin Avatar", "PreviewSpin")
+    do
+        local reload = createRowButton(createRow("Avatar"), "RELOAD", 90)
+        reload.MouseButton1Click:Connect(function() ensureModel(true) end)
+    end
+    do
+        local resetBtn = createRowButton(createRow("Camera"), "RESET VIEW", 90)
+        resetBtn.MouseButton1Click:Connect(function()
+            yaw = rad(30)
+            camDistance = baseDistance
+        end)
+    end
+
+    createSection("Test")
+    do
+        local function testRow(label, text, callback)
+            createRowButton(createRow(label), text, 90).MouseButton1Click:Connect(callback)
+        end
+        testRow("Shot Sound", "FIRE", fire)
+        testRow("Hit Sound", "HIT", function() playPreset(state.HitSoundPreset, state.HitSoundVolume) end)
+        testRow("Kill Sound", "KILL", function() playPreset(state.KillSoundPreset, 1) end)
+
+        -- Muzzle Flash/Bullet Tracers live on the Visual page; this just shows whether FIRE will draw them,
+        -- rather than duplicating those toggles here under a second checkbox for the same state key
+        local _, fxLabel = createRow("", 18)
+        fxLabel.Size = UDim2.new(1, -4, 1, 0) -- this row has no checkbox, give the status text the full width
+        fxLabel.Font = Enum.Font.Gotham
+        fxLabel.TextSize = 11
+        fxLabel.TextColor3 = THEME.Dim
+        trackConnection(RunService.RenderStepped:Connect(function()
+            if not Config.previewPage.Visible then return end
+            fxLabel.Text = string.format("Muzzle Flash: %s  \xc2\xb7  Bullet Tracers: %s",
+                state.MuzzleFlash and "ON" or "off", state.BulletTracers and "ON" or "off")
+        end))
+    end
+
+    Config.cleanups[#Config.cleanups + 1] = function()
+        Config.onSkyChanged = nil
+        restoreChams()
+        pcall(function() holder:Destroy() end)
+        pcall(function() gun:Destroy() end)
+    end
+
+    syncSky()
+end
+
 --// Movement tab
 currentPage = movementPage
 Config.movementBody = createSection("Movement")
@@ -7718,6 +9441,31 @@ Module.finish()
         if savedGravity then workspace.Gravity = savedGravity end
         savedGravity = nil
     end
+
+    -- hold space: jumps again the moment you land, and steers the air speed towards BhopSpeed
+    trackConnection(RunService.Heartbeat:Connect(function()
+        if not state.Bhop then return end
+        if UserInputService:GetFocusedTextBox() or not UserInputService:IsKeyDown(Enum.KeyCode.Space) then return end
+        local character = LocalPlayer.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        if not humanoid or not root or humanoid.Health <= 0 or humanoid.Sit then return end
+
+        if humanoid.FloorMaterial ~= Enum.Material.Air then
+            humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+            return
+        end
+
+        local direction = humanoid.MoveDirection
+        if direction.Magnitude < 0.1 then return end
+        local velocity = root.AssemblyLinearVelocity
+        local horizontal = Vector3.new(velocity.X, 0, velocity.Z):Lerp(direction.Unit * state.BhopSpeed, 0.12)
+        root.AssemblyLinearVelocity = Vector3.new(horizontal.X, velocity.Y, horizontal.Z)
+    end))
+
+    Module.begin("Bunny Hop", "Bhop")
+    createSlider("Air Speed", "BhopSpeed", 16, 150, 1)
+    Module.finish()
 
     Module.solo("Infinite Jump", "InfJump")
     Module.begin("Jump Boost", "JumpBoost")
@@ -8257,6 +10005,8 @@ Config.hud = (function()
         {"ESP", "ESP"}, {"Lock", "Aimbot"}, {"SilentAim", "Silent Aim"}, {"TriggerBot", "Trigger Bot"},
         {"Fly", "Fly"}, {"Sprint", "Sprint"}, {"Noclip", "Noclip"}, {"Spin", "Spin Bot"},
         {"FakeLag", "Fake Lag"}, {"AntiFling", "Anti Fling"}, {"AntiAFK", "Anti AFK"}, {"TungMode", "Tung Mode"},
+        {"RageTP", "Teleport Strafe"}, {"AntiAim", "Anti-Aim"}, {"HitboxOn", "Hitbox Expander"},
+        {"AutoFire", "Auto Fire"}, {"RapidFire", "Rapid Fire"},
     }
 
     -- everything that does not need to refresh every frame; runs ten times a second
@@ -8371,6 +10121,9 @@ end)()
 currentPage = settingsPage
 Config.generalBody = createSection("General")
 createHotkeyRow("Menu Hotkey", "MenuKey")
+createToggle("Keep Local Copy For Rejoin", "KeepLocalCopy", function(enabled)
+    if enabled and Config.captureLocalCopy then task.spawn(Config.captureLocalCopy) end
+end)
 
 createSection("Pizzasploit HUD")
 do
@@ -8806,6 +10559,9 @@ do
     end
 
     if state.NoSpread then enable() end
+    Config.setNoSpread = function(on)
+        if on then enable() else disable() end
+    end
     Config.cleanups[#Config.cleanups + 1] = disable
 end
 
@@ -9174,14 +10930,47 @@ do
     local TeleportService = game:GetService("TeleportService")
     local HttpService = game:GetService("HttpService")
     local SCRIPT_URL = "https://raw.githubusercontent.com/bununxd/Pizzasploit/refs/heads/main/Pizzasploit.lua"
+    Config.localCopy = Config.folder .. "/Pizzasploit.lua"
     local LOADER = [[
         if not game:IsLoaded() then game.Loaded:Wait() end
         local players = game:GetService("Players")
         while not players.LocalPlayer do task.wait() end
         task.wait(1)
-        loadstring(game:HttpGet("%s"))()
+        -- the copy saved next to the configs is the version that was running; GitHub is only the fallback
+        local run = nil
+        if type(isfile) == "function" and type(readfile) == "function" and isfile("%s") then
+            local ok, text = pcall(readfile, "%s")
+            if ok and type(text) == "string" then run = loadstring(text) end
+        end
+        if not run then run = loadstring(game:HttpGet("%s")) end
+        run()
     ]]
     local busy = false
+
+    -- shared with the Home tab's recent servers, so a rejoin reloads the script the same way a hop does
+    Config.queueReload = function()
+        if type(queue_on_teleport) == "function" then
+            pcall(queue_on_teleport, LOADER:format(Config.localCopy, Config.localCopy, SCRIPT_URL))
+        end
+    end
+
+    -- keeps a copy of the running script in the workspace, so a rejoin reloads it instead of the GitHub version.
+    -- The clipboard is only read here, checked locally, and kept only when it holds the whole script.
+    Config.captureLocalCopy = function()
+        if type(getclipboard) ~= "function" or type(writefile) ~= "function" then return false end
+        local ok, text = pcall(getclipboard)
+        if not ok or type(text) ~= "string" or #text < 100000 then return false end
+        if not text:find("TITLE_TEXT" .. ' = "PIZZASPLOIT"', 1, true)
+            or not text:find("setMenuVisible(true) else main.Visible = false " .. "end", 1, true) then
+            return false
+        end
+        Config.ensureFolders()
+        local saved = pcall(writefile, Config.localCopy, text)
+        if saved and Config.refreshServers then Config.refreshServers() end
+        return saved
+    end
+    if state.KeepLocalCopy then task.spawn(Config.captureLocalCopy) end
+    if Config.refreshServers then Config.refreshServers() end
 
     local row = createRow("Server Hop", 32)
     local button = createRowButton(row, "HOP", 84)
@@ -9235,7 +11024,7 @@ do
             end
 
             if type(queue_on_teleport) == "function" then
-                pcall(queue_on_teleport, LOADER:format(SCRIPT_URL))
+                Config.queueReload()
             end
 
             local ok = pcall(TeleportService.TeleportToPlaceInstance, TeleportService, game.PlaceId, server.id, LocalPlayer)
@@ -9256,153 +11045,7 @@ do
     end)
 end
 
---// Two-column module cards. Runs after every tab is built.
-do
-    local CHEVRON_ID = "rbxassetid://10709790948"
-
-    local function icon(parent, image, position, size)
-        local label = Instance.new("ImageLabel")
-        label.BackgroundTransparency = 1
-        label.AnchorPoint = Vector2.new(0, 0.5)
-        label.Position = position
-        label.Size = UDim2.fromOffset(size, size)
-        label.Image = image
-        label.ImageColor3 = THEME.On
-        label.Parent = parent
-        return label
-    end
-
-    local function decorate(header, image)
-        icon(header, image, UDim2.new(0, 0, 0.5, -1), 14)
-        local chevron = icon(header, CHEVRON_ID, UDim2.new(1, -20, 0.5, -1), 14)
-        local open = true
-        header.MouseButton1Click:Connect(function()
-            open = not open
-            tween(chevron, {Rotation = open and 0 or -90}, 0.15)
-        end)
-    end
-
-    -- combat cards only have a bare title, so give them the same header and a collapsible body
-    local function upgradeCard(card, image)
-        local oldTitle = card:FindFirstChildOfClass("TextLabel")
-        local title = oldTitle.Text
-        oldTitle:Destroy()
-
-        local body = Instance.new("Frame")
-        body.BackgroundTransparency = 1
-        body.Size = UDim2.new(1, 0, 0, 0)
-        body.AutomaticSize = Enum.AutomaticSize.Y
-        body.LayoutOrder = 1
-
-        local layout = Instance.new("UIListLayout")
-        layout.Padding = UDim.new(0, 6)
-        layout.SortOrder = Enum.SortOrder.LayoutOrder
-        layout.Parent = body
-
-        for _, child in ipairs(card:GetChildren()) do
-            if child:IsA("GuiObject") then child.Parent = body end
-        end
-        body.Parent = card
-
-        local header = Instance.new("TextButton")
-        header.LayoutOrder = -1
-        header.Size = UDim2.new(1, 0, 0, 24)
-        header.BackgroundTransparency = 1
-        header.AutoButtonColor = false
-        header.Text = ""
-        header.Parent = card
-
-        local label = Instance.new("TextLabel")
-        label.BackgroundTransparency = 1
-        label.Position = UDim2.fromOffset(22, 0)
-        label.Size = UDim2.new(1, -44, 1, -2)
-        label.Font = Enum.Font.GothamBold
-        label.TextSize = 12
-        label.TextColor3 = THEME.On
-        label.TextXAlignment = Enum.TextXAlignment.Left
-        label.Text = title
-        label.Parent = header
-
-        local line = Instance.new("Frame")
-        line.Position = UDim2.new(0, 0, 1, -1)
-        line.Size = UDim2.new(1, 0, 0, 1)
-        line.BackgroundColor3 = THEME.Line
-        line.BorderSizePixel = 0
-        line.Parent = header
-
-        header.MouseButton1Click:Connect(function() body.Visible = not body.Visible end)
-        decorate(header, image)
-        return title
-    end
-
-    local function arrange(page, image, left, right)
-        local items = {}
-        local old = page:FindFirstChild("Columns")
-        local roots = {page}
-        if old then
-            for _, column in ipairs(old:GetChildren()) do
-                if column:IsA("Frame") then table.insert(roots, column) end
-            end
-        end
-        for _, root in ipairs(roots) do
-            for _, item in ipairs(root:GetChildren()) do
-                if item.Name == "Section" then
-                    local header = item:FindFirstChildOfClass("TextButton")
-                    local label = header:FindFirstChildOfClass("TextLabel")
-                    label.Position = UDim2.fromOffset(22, 0)
-                    label.Size = UDim2.new(1, -44, 1, -2)
-                    decorate(header, image)
-                    items[label.Text] = item
-                elseif item.Name == "Card" then
-                    items[upgradeCard(item, image)] = item
-                end
-            end
-        end
-
-        local holder = Instance.new("Frame")
-        holder.BackgroundTransparency = 1
-        holder.Size = UDim2.new(1, -6, 0, 0)
-        holder.AutomaticSize = Enum.AutomaticSize.Y
-        holder.Parent = page
-
-        for index, titles in ipairs({left, right}) do
-            local column = Instance.new("Frame")
-            column.BackgroundTransparency = 1
-            column.Position = index == 1 and UDim2.new() or UDim2.new(0.5, 5, 0, 0)
-            column.Size = UDim2.new(0.5, -5, 0, 0)
-            column.AutomaticSize = Enum.AutomaticSize.Y
-            column.Parent = holder
-
-            local layout = Instance.new("UIListLayout")
-            layout.Padding = UDim.new(0, 10)
-            layout.SortOrder = Enum.SortOrder.LayoutOrder
-            layout.Parent = column
-
-            for order, title in ipairs(titles) do
-                local item = items[title]
-                if item then
-                    item.LayoutOrder = order
-                    item.Size = UDim2.new(1, 0, 0, 0)
-                    item.Parent = column
-                end
-            end
-        end
-
-        if old then old:Destroy() end
-    end
-
-    local icons = Config.navIcons
-    arrange(aimbotPage, icons.aimbot, {"Aimbot"}, {"Silent Aim", "Trigger Bot"})
-    arrange(espPage, icons.esp, {"ESP"}, {"Friends & Enemies"})
-    arrange(visualPage, icons.visual,
-        {"Skybox", "Time Of Day", "Screen", "Trail", "Tung Mode"},
-        {"Crosshair", "Jump", "Weapon", "Bullet Effects", "Hit Effects"})
-    arrange(movementPage, icons.movement, {"Movement"}, {"Jump & Spin"})
-    arrange(miscPage, icons.misc, {"Protection", "Server"}, {"Text Spammer"})
-    arrange(settingsPage, icons.settings, {"General", "Performance"}, {"Pizzasploit HUD", "Configs"})
-end
-
-showTab("aimbot")
+showTab("home")
 
 --// FOV circle
 local updateFOVCircle
@@ -9646,6 +11289,9 @@ trackConnection(UserInputService.InputBegan:Connect(function(input, gameProcesse
     end
     if inputMatchesKey(state.FakeLagKey, input) then
         if Config.toggles.FakeLag then Config.toggles.FakeLag(not state.FakeLag) end
+    end
+    if inputMatchesKey(state.RageTPKey, input) then
+        if Config.toggles.RageTP then Config.toggles.RageTP(not state.RageTP) end
     end
 end))
 
