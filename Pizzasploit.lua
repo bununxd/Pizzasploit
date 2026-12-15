@@ -1,4 +1,4 @@
-print("[Pizzasploit] Script started")
+
 if not game:IsLoaded() then game.Loaded:Wait() end
 while not game:GetService("Players").LocalPlayer do task.wait() end
 
@@ -752,6 +752,12 @@ local function getAlive(player)
     local humanoid = character:FindFirstChildOfClass("Humanoid")
     if not humanoid or humanoid.Health <= 0 then return nil end
     return character, humanoid
+end
+
+-- runs one menu module on its own: if it errors while loading, the error is printed and the rest of the script still starts
+local function safeModule(name, build)
+    local ok, err = xpcall(build, debug.traceback)
+    if not ok then warn("[Pizzasploit] " .. name .. " failed to load:\n" .. tostring(err)) end
 end
 
 local function aimCenter()
@@ -5357,7 +5363,7 @@ end
 
 --// Home tab: greeting, a rotating 3D copy of the local character, account and session info
 -- a function, not a bare do-block: this chunk is close to Lua's 200 active locals
-;(function()
+;safeModule("Home", function()
     local MarketplaceService = game:GetService("MarketplaceService")
     local StatsService = game:GetService("Stats")
     local page = Config.homePage
@@ -5890,7 +5896,7 @@ end
             refreshStats(fps)
         end
     end))
-end)()
+end)
 
 --// ESP tab
 currentPage = espPage
@@ -8309,8 +8315,10 @@ applySearch()
 end
 
 --// Rage tab: teleport to the nearest enemy, shoot in bursts while jittering around them, then return to a saved spot
+-- wrapped as its own closure (not a bare do/end) so its locals get an independent 200-local
+-- budget instead of counting against the main chunk
 currentPage = ragePage
-do
+;safeModule("Rage", function()
     local conn = nil
     local safeSpot = nil
     local target = nil
@@ -8481,11 +8489,12 @@ do
     end
 
     Config.cleanups[#Config.cleanups + 1] = stop
-end
+end)
 
 --// Rage tab, part 2: anti-aim, hitbox expander, auto fire, rapid fire
+-- same reason: its own closure, not a bare do/end
 currentPage = ragePage
-do
+;safeModule("Rage part 2", function()
     local function heldTool()
         local character = LocalPlayer.Character
         return character, character and character:FindFirstChildOfClass("Tool")
@@ -8680,15 +8689,21 @@ do
         stopAutoFire()
         stopRapidFire()
     end
-end
+end)
 
 --// Preview tab: your avatar with the current ESP, skybox, weapon wrap and sounds applied
+-- wrapped as its own closure (not a bare do/end) so its locals get an independent 200-local
+-- budget instead of counting against the main chunk -- this tab alone has dozens of them
 currentPage = Config.previewPage
-do
+;safeModule("Preview", function()
     local FACES = {"SkyboxBk", "SkyboxDn", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxUp"}
     local FOV = 35
     local HEIGHT = 320
-    local GUN_OFFSET = CFrame.new(1.7, 0.2, -1.1)
+    local GUN_OFFSET = CFrame.new(1.7, 0.2, -1.1) -- only used while the real gun model has not loaded
+    local GUN_ASSET_ID = "10778203360"
+    local GUN_LENGTH = 3.3 -- studs, the gun model is scaled to this
+    local GUN_FLIP = false -- set to true if the gun points backwards in the hand
+    local SKY_HALF = 150
     local SKELETON_R15 = {
         {"Head", "UpperTorso"}, {"UpperTorso", "LowerTorso"},
         {"UpperTorso", "LeftUpperArm"}, {"LeftUpperArm", "LeftLowerArm"}, {"LeftLowerArm", "LeftHand"},
@@ -8844,6 +8859,7 @@ do
     -- the avatar
     local model, basePivot, boxCenter, boxSize = nil, nil, Vector3.zero, Vector3.one
     local building = false
+    local armRest, gunOffset = {}, nil -- rest pose of the R6 arms, and where the gun model sits relative to its hold frame
     local yaw = rad(30)
     local dragging, lastX = false, 0
     local chamsSaved, chamsSig = {}, nil
@@ -8865,7 +8881,7 @@ do
     local function fetchModel()
         local ok, result = pcall(function()
             local description = Players:GetHumanoidDescriptionFromUserId(LocalPlayer.UserId)
-            return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
+            return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R6)
         end)
         if ok and result then return result end
 
@@ -8875,7 +8891,13 @@ do
         character.Archivable = true
         local copied, clone = pcall(function() return character:Clone() end)
         character.Archivable = archivable
-        return copied and clone or nil
+        if not (copied and clone) then return nil end
+        local rig = clone:FindFirstChildOfClass("Humanoid")
+        if rig and rig.RigType ~= Enum.HumanoidRigType.R6 then
+            clone:Destroy()
+            return nil
+        end
+        return clone
     end
 
     local function restoreChams()
@@ -8998,23 +9020,156 @@ do
     end
 
     -- skybox behind the avatar: a Sky copy inside the viewport, following the one the Skybox setting applies
-    local previewSky = nil
+    -- a Sky object does not render inside a ViewportFrame, so the six faces are drawn as the inside of a big cube instead
+    local skyModel = Instance.new("Model")
+    local skySignature = nil
+    local SKY_WALLS = {
+        SkyboxFt = {Vector3.new(0, 0, -1), Enum.NormalId.Back},
+        SkyboxBk = {Vector3.new(0, 0, 1), Enum.NormalId.Front},
+        SkyboxLf = {Vector3.new(-1, 0, 0), Enum.NormalId.Right},
+        SkyboxRt = {Vector3.new(1, 0, 0), Enum.NormalId.Left},
+        SkyboxUp = {Vector3.new(0, 1, 0), Enum.NormalId.Bottom},
+        SkyboxDn = {Vector3.new(0, -1, 0), Enum.NormalId.Top},
+    }
+
     local function syncSky()
         local source = Config.currentSky
         if not (source and source.Parent) then
-            if previewSky then previewSky:Destroy(); previewSky = nil end
+            skyModel.Parent = nil
+            skySignature = nil
             skyLabel.Text = ""
             return
         end
-        if not previewSky then
-            previewSky = Instance.new("Sky")
-            previewSky.CelestialBodiesShown = false
-            previewSky.Parent = viewport
+
+        local faces = {}
+        for _, face in ipairs(FACES) do faces[#faces + 1] = source[face] end
+        local signature = table.concat(faces, "|")
+        if signature ~= skySignature then
+            skySignature = signature
+            skyModel:ClearAllChildren()
+            for face, info in pairs(SKY_WALLS) do
+                local direction = info[1]
+                local wall = Instance.new("Part")
+                wall.Anchored = true
+                wall.CanCollide = false
+                wall.CanQuery = false
+                wall.CanTouch = false
+                wall.CastShadow = false
+                wall.Material = Enum.Material.Neon
+                wall.Color = Color3.new(1, 1, 1)
+                wall.Size = Vector3.new(
+                    direction.X ~= 0 and 1 or SKY_HALF * 2,
+                    direction.Y ~= 0 and 1 or SKY_HALF * 2,
+                    direction.Z ~= 0 and 1 or SKY_HALF * 2
+                )
+                wall.Position = direction * SKY_HALF
+                local decal = Instance.new("Decal")
+                decal.Face = info[2]
+                decal.Texture = source[face]
+                decal.Parent = wall
+                wall.Parent = skyModel
+            end
         end
-        for _, face in ipairs(FACES) do
-            if previewSky[face] ~= source[face] then previewSky[face] = source[face] end
-        end
+        if skyModel.Parent ~= viewport then skyModel.Parent = viewport end
         skyLabel.Text = "Sky: " .. tostring(state.SkyPreset)
+    end
+
+    -- the real gun: loaded once as plain geometry, every script, sound and joint stripped, then skinned by the wrap
+    local function loadGun()
+        local ok, objects = pcall(function() return game:GetObjects("rbxassetid://" .. GUN_ASSET_ID) end)
+        if (not ok or type(objects) ~= "table") and type(getobjects) == "function" then
+            ok, objects = pcall(getobjects, "rbxassetid://" .. GUN_ASSET_ID)
+        end
+        if not ok or type(objects) ~= "table" then return end
+
+        local built = Instance.new("Model")
+        for _, root in ipairs(objects) do
+            if root:IsA("BasePart") then
+                root.Parent = built
+            else
+                for _, child in ipairs(root:GetChildren()) do child.Parent = built end
+                root:Destroy()
+            end
+        end
+
+        local parts = {}
+        for _, item in ipairs(built:GetDescendants()) do
+            if item:IsA("BasePart") then
+                item.Anchored = true
+                item.CanCollide = false
+                item.CanQuery = false
+                item.CanTouch = false
+                parts[#parts + 1] = item
+            elseif not (item:IsA("DataModelMesh") or item:IsA("Decal") or item:IsA("Texture")
+                or item:IsA("SurfaceAppearance") or item:IsA("Attachment") or item:IsA("Model") or item:IsA("Folder")) then
+                pcall(function() item:Destroy() end)
+            end
+        end
+        if #parts == 0 then
+            built:Destroy()
+            return
+        end
+
+        pcall(function()
+            local _, size = built:GetBoundingBox()
+            local longest = math.max(size.X, size.Y, size.Z)
+            if longest > 0 then built:ScaleTo(built:GetScale() * GUN_LENGTH / longest) end
+        end)
+
+        -- the longest side is the barrel; a part named like a muzzle decides which end is the front
+        local boxCFrame, size = built:GetBoundingBox()
+        local axes = {boxCFrame.RightVector, boxCFrame.UpVector, boxCFrame.LookVector}
+        local sizes = {size.X, size.Y, size.Z}
+        local index = 1
+        for i = 2, 3 do
+            if sizes[i] > sizes[index] then index = i end
+        end
+        local barrel, length = axes[index], sizes[index]
+
+        local sign = nil
+        for _, item in ipairs(built:GetDescendants()) do
+            if item:IsA("BasePart") or item:IsA("Attachment") then
+                local lowered = item.Name:lower()
+                if lowered:find("muzzle", 1, true) or lowered:find("barrel", 1, true) or lowered:find("firepoint", 1, true) then
+                    local position = item:IsA("Attachment") and item.WorldPosition or item.Position
+                    sign = (position - boxCFrame.Position):Dot(barrel) >= 0 and 1 or -1
+                    break
+                end
+            end
+        end
+        if not sign then sign = barrel:Dot(built:GetPivot().LookVector) >= 0 and 1 or -1 end
+        if GUN_FLIP then sign = -sign end
+
+        local look = barrel * sign
+        local upRef = index == 2 and boxCFrame.LookVector or boxCFrame.UpVector
+        local right = look:Cross(upRef).Unit
+        local up = right:Cross(look).Unit
+        local frame = CFrame.fromMatrix(boxCFrame.Position, right, up, -look)
+
+        local tip = boxCFrame.Position + look * (length / 2)
+        local newMuzzle = Instance.new("Part")
+        newMuzzle.Name = "Muzzle"
+        newMuzzle.Size = Vector3.new(0.1, 0.1, 0.1)
+        newMuzzle.Transparency = 1
+        newMuzzle.Anchored = true
+        newMuzzle.CanCollide = false
+        newMuzzle.CanQuery = false
+        newMuzzle.CanTouch = false
+        newMuzzle.CFrame = CFrame.lookAt(tip, tip + look)
+        newMuzzle.Parent = built
+
+        gunOffset = frame:ToObjectSpace(built:GetPivot())
+        local previous = gun
+        gun, muzzle, gunParts = built, newMuzzle, parts
+        previous:Destroy()
+        applyWrap()
+    end
+
+    -- an R6 arm that points along direction from the shoulder
+    local function armFrame(shoulder, direction, rightRef)
+        local up = -direction
+        local right = (rightRef - up * rightRef:Dot(up)).Unit
+        return CFrame.fromMatrix(shoulder + direction, right, up)
     end
     Config.onSkyChanged = syncSky
 
@@ -9030,9 +9185,23 @@ do
         built:PivotTo(CFrame.new(0, 0, 0))
         built.Parent = viewport
         model = built
-        local boxCFrame, size = built:GetBoundingBox()
-        boxCenter, boxSize = boxCFrame.Position, size
+        -- framing comes from the R6 body, not the whole model: one stray accessory made the box huge and the avatar tiny
+        local bodyTorso = built:FindFirstChild("Torso") or built:FindFirstChild("HumanoidRootPart")
+        for _, item in ipairs(built:GetChildren()) do
+            if item:IsA("Accessory") then
+                local handle = item:FindFirstChild("Handle")
+                if handle and bodyTorso and (handle.Position - bodyTorso.Position).Magnitude > 6 then item:Destroy() end
+            end
+        end
+        local size = Vector3.new(4, 5, 2)
+        boxCenter, boxSize = (bodyTorso and bodyTorso.Position or Vector3.zero) - Vector3.new(0, 0.5, 0), size
         basePivot = built:GetPivot()
+        armRest = {}
+        local torso = built:FindFirstChild("Torso")
+        for _, name in ipairs({"Left Arm", "Right Arm"}) do
+            local arm = built:FindFirstChild(name)
+            if torso and arm then armRest[arm] = torso.CFrame:ToObjectSpace(arm.CFrame) end
+        end
         local distance = size.Y / 0.72 / (2 * math.tan(rad(FOV) / 2))
         baseDistance, camDistance = distance, distance
         camera.CFrame = CFrame.lookAt(boxCenter + Vector3.new(0, 0.4, -distance), boxCenter)
@@ -9212,11 +9381,37 @@ do
         camera.CFrame = CFrame.lookAt(boxCenter + Vector3.new(0, 0.4, -camDistance), boxCenter)
 
         local wantGun = state.PreviewWeapon
-        if wantGun ~= gunShown then
-            gunShown = wantGun
-            gun.Parent = wantGun and viewport or nil
+        local wantParent = wantGun and viewport or nil
+        if gun.Parent ~= wantParent then gun.Parent = wantParent end
+
+        -- arms return to their rest pose every frame, then take the gun pose when it is held
+        local torso = model:FindFirstChild("Torso")
+        if torso then
+            for arm, rest in pairs(armRest) do
+                if arm.Parent then arm.CFrame = torso.CFrame * rest end
+            end
         end
-        if wantGun then gun:PivotTo(model:GetPivot() * GUN_OFFSET) end
+        if wantGun then
+            local rightArm, leftArm = model:FindFirstChild("Right Arm"), model:FindFirstChild("Left Arm")
+            if gunOffset and torso and rightArm and leftArm then
+                local tcf = torso.CFrame
+                local sway = math.sin(os.clock() * 1.6) * 0.03
+                local rShoulder = tcf:PointToWorldSpace(Vector3.new(1.5, 0.5, 0))
+                local lShoulder = tcf:PointToWorldSpace(Vector3.new(-1.5, 0.5, 0))
+                local aim = tcf:VectorToWorldSpace(Vector3.new(-0.1, 0.18 + sway, -1)).Unit
+                rightArm.CFrame = armFrame(rShoulder, aim, tcf.RightVector)
+
+                local gunRight = aim:Cross(tcf.UpVector).Unit
+                local gunUp = gunRight:Cross(aim).Unit
+                local center = rShoulder + aim * (2 + GUN_LENGTH * 0.18) + gunUp * (GUN_LENGTH * 0.06)
+                gun:PivotTo(CFrame.fromMatrix(center, gunRight, gunUp, -aim) * gunOffset)
+
+                local foregrip = center + aim * (GUN_LENGTH * 0.28) - gunUp * 0.15
+                leftArm.CFrame = armFrame(lShoulder, (foregrip - lShoulder).Unit, tcf.RightVector)
+            else
+                gun:PivotTo(model:GetPivot() * GUN_OFFSET)
+            end
+        end
 
         syncChams()
         syncWrap()
@@ -9329,7 +9524,8 @@ do
     end
 
     syncSky()
-end
+    task.spawn(loadGun)
+end)
 
 --// Movement tab
 currentPage = movementPage
